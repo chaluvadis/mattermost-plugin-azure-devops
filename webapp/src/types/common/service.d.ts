@@ -35,4 +35,5 @@ type APIRequestPayload =
     FetchSubscriptionList |
     GetSubscriptionFiltersRequest |
     GetSubscriptionFiltersResponse |
+    PatConnectPayload |
     void;

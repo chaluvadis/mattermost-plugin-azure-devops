@@ -36,17 +36,21 @@ const AccountNotLinked = () => {
                 icon='azure'
                 wrapperExtraClass='margin-top-80'
             />
-            <div style={{marginTop: 20, textAlign: 'center'}}
+            <div
+                style={{marginTop: 20, textAlign: 'center'}}
             >
                 <button
                     onClick={handleConnectWithPAT}
                     className='btn btn-primary'
                     style={{marginRight: 10}}
                 >
-                    Connect with PAT
+                    {'Connect with PAT'}
                 </button>
-                <span style={{fontSize: 12, color: '#666'}}
-                >or use a personal access token</span>
+                <span
+                    style={{fontSize: 12, color: '#666'}}
+                >
+                    {'or use a personal access token'}
+                </span>
             </div>
             <PatConnectModal
                 isVisible={showPatModal}

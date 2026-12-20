@@ -10,7 +10,7 @@ function usePluginApi() {
 
     // Pass payload in POST requests only. For GET requests, there is no need to pass a payload argument
     const makeApiRequest = async (serviceName: PluginApiServiceName, payload: APIRequestPayload): Promise<any> => {
-        return dispatch(azureDevOpsPluginApi.endpoints[serviceName].initiate(payload)); //TODO: add proper type here
+        return dispatch(azureDevOpsPluginApi.endpoints[serviceName].initiate(payload) as any); //TODO: add proper type here
     };
 
     const makeApiRequestWithCompletionStatus = async (serviceName: PluginApiServiceName, payload: APIRequestPayload) => {

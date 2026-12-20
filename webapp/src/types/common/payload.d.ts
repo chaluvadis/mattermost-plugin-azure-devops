@@ -79,3 +79,7 @@ type GetSubscriptionFiltersRequest = {
     releasePipelineId?: string
     runPipeline?: string
 }
+
+type PatConnectPayload = {
+    personalAccessToken: string
+}

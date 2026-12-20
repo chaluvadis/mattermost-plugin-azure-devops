@@ -13,7 +13,7 @@
       "experimentalObjectRestSpread": true
     }
   },
-  "parser": "babel-eslint",
+  "parser": "@babel/eslint-parser",
   "plugins": [
     "react",
     "import"
@@ -35,6 +35,9 @@
     "beforeEach": true
   },
   "settings": {
+    "react": {
+      "version": "18"
+    },
     "import/resolver": "webpack"
   },
   "rules": {

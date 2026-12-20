@@ -79,7 +79,15 @@ module.exports = {
             },
             {
                 test: /\.(eot|woff|woff2|ttf|svg|png|jpg)$/,
-                loader: 'url-loader?limit=30000&name=[name]-[hash].[ext]',
+                type: 'asset',
+                parser: {
+                    dataUrlCondition: {
+                        maxSize: 30000,
+                    },
+                },
+                generator: {
+                    filename: '[name]-[hash][ext]',
+                },
             },
         ],
     },
@@ -101,7 +109,7 @@ module.exports = {
         publicPath: '/',
         filename: 'main.js',
     },
-    devtool,
+    devtool: devtool || false,
     mode,
     plugins,
 };

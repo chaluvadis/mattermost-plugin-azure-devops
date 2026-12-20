@@ -21,14 +21,14 @@ const PatConnectModal = ({isVisible, onHide, onActionDone}: {isVisible: boolean;
         if (!isErrorInFormValidation()) {
             makeApiRequestWithCompletionStatus(
                 pluginConstants.pluginApiServiceConfigs.connectPat.apiServiceName,
-                formFields,
+                formFields as {personalAccessToken: string},
             );
         }
     };
 
-    const {isLoading, isError, error} = getApiState(
+    const {isLoading, isError} = getApiState(
         pluginConstants.pluginApiServiceConfigs.connectPat.apiServiceName,
-        formFields,
+        formFields as {personalAccessToken: string},
     );
 
     return (
@@ -60,7 +60,7 @@ const PatConnectModal = ({isVisible, onHide, onActionDone}: {isVisible: boolean;
                             }}
                             className='btn btn-primary'
                         >
-                            Close
+                            {'Close'}
                         </button>
                     </>
                 ) : (
