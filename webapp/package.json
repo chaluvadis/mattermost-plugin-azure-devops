@@ -9,40 +9,35 @@
     "lint:fix": "biome check --write .",
     "format": "biome format .",
     "format:fix": "biome format --write .",
-    "test": "jest --forceExit --detectOpenHandles --verbose",
-    "test:watch": "jest --watch",
-    "test-ci": "jest --forceExit --detectOpenHandles --maxWorkers=2",
+    "test": "vitest run --verbose",
+    "test:watch": "vitest --watch",
+    "test-ci": "vitest run --max-workers=2",
     "check-types": "tsc"
   },
   "devDependencies": {
     "@babel/cli": "^8.1.8",
     "@babel/core": "^8.1.9",
-    "@babel/preset-env": "^8.1.5",
     "@babel/preset-react": "^8.1.5",
     "@babel/preset-typescript": "^8.1.8",
     "@babel/runtime": "^8.1.8",
     "@biomejs/biome": "2.6.11",
-    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/jest-dom": "^6.6.3",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.1",
-    "@types/jest": "^30.0.0",
-    "@types/js-cookie": "3.0.6",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@types/react-redux": "7.1.35",
-    "babel-jest": "^30.5.2",
+    "@vitest/ui": "3.2.4",
     "babel-loader": "^10.1.1",
     "css-loader": "^7.1.2",
     "identity-obj-proxy": "3.0.0",
-    "jest": "^30.5.2",
-    "jest-canvas-mock": "^2.5.8",
-    "jest-environment-jsdom": "^30.5.2",
-    "jest-junit": "^17.0.0",
+    "jsdom": "26.0.0",
     "sass": "1.89.0",
     "sass-loader": "^17.2.0",
     "style-loader": "4.0.0",
     "typescript": "^7.1.2",
+    "vitest": "3.2.4",
     "webpack": "5.114.1",
     "webpack-cli": "^7.3.3"
   },
@@ -57,46 +52,5 @@
     "react-infinite-scroll-component": "^7.2.1",
     "react-redux": "^9.3.2",
     "redux": "5.0.1"
-  },
-  "jest": {
-    "testPathIgnorePatterns": [
-      "/node_modules/",
-      "/non_npm_dependencies/"
-    ],
-    "clearMocks": true,
-    "collectCoverageFrom": [
-      "src/**/*.{js,jsx,ts,tsx}"
-    ],
-    "coverageReporters": [
-      "lcov",
-      "text-summary"
-    ],
-    "moduleNameMapper": {
-      "^.+\\.(jpg|jpeg|png|gif|eot|otf|webp|svg|ttf|woff|woff2|mp4|webm|wav|mp3|m4a|aac|oga)$": "identity-obj-proxy",
-      "^.+\\.(css|less|scss)$": "identity-obj-proxy",
-      "^.*i18n.*\\.(json)$": "<rootDir>/tests/i18n_mock.json",
-      "^bundle-loader\\?lazy\\!(.*)$": "$1"
-    },
-    "moduleDirectories": [
-      "",
-      "node_modules",
-      "non_npm_dependencies"
-    ],
-    "reporters": [
-      "default",
-      "jest-junit"
-    ],
-    "transformIgnorePatterns": [
-      "/node_modules/"
-    ],
-    "setupFiles": [
-      "jest-canvas-mock"
-    ],
-    "setupFilesAfterEnv": [
-      "<rootDir>/tests/setup.tsx",
-      "@testing-library/jest-dom"
-    ],
-    "testURL": "http://localhost:8065",
-    "testEnvironment": "jsdom"
   }
 }

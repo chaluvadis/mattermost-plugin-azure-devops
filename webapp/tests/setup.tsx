@@ -1,9 +1,8 @@
 // Local test setup - replaces mattermost-webapp/tests/setup
 
-import '@testing-library/jest-dom';
+import '@testing-library/jest-dom/vitest';
 
 global.performance = {};
-require('isomorphic-fetch');
 
 global.window = Object.create(window);
 Object.defineProperty(window, 'location', {
@@ -26,7 +25,7 @@ Object.defineProperty(document, 'execCommand', {
 
 document.documentElement.style.fontSize = '12px';
 
-jest.mock('@mui/styled-engine', () => {
+vi.mock('@mui/styled-engine', () => {
     const styledEngineSc = require('@mui/styled-engine-sc');
     return styledEngineSc;
 });
