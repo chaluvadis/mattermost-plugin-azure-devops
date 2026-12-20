@@ -1,6 +1,6 @@
-import {createSlice, PayloadAction} from '@reduxjs/toolkit';
+import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
-import {getProjectLinkModalArgs} from 'utils';
+import { getProjectLinkModalArgs } from 'utils';
 
 const initialState: LinkProjectModalState = {
     visibility: false,
@@ -20,7 +20,9 @@ export const linkProjectModalSlice = createSlice({
             state.isLinked = action.payload.isActionDone ?? false;
 
             if (action.payload.commandArgs.length > 0) {
-                const {organization, project} = getProjectLinkModalArgs(action.payload.commandArgs[0]) as LinkPayload;
+                const { organization, project } = getProjectLinkModalArgs(
+                    action.payload.commandArgs[0]!,
+                ) as LinkPayload;
                 state.organization = organization;
                 state.project = project;
             }
@@ -31,6 +33,6 @@ export const linkProjectModalSlice = createSlice({
     },
 });
 
-export const {toggleShowLinkModal, toggleIsLinkedProjectListChanged} = linkProjectModalSlice.actions;
+export const { toggleShowLinkModal, toggleIsLinkedProjectListChanged } = linkProjectModalSlice.actions;
 
 export default linkProjectModalSlice.reducer;

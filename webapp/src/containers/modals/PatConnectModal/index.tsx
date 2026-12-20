@@ -1,18 +1,24 @@
-import React, {useState} from 'react';
-
-import Modal from 'components/modal';
-import Form from 'components/form';
-
 import pluginConstants from 'pluginConstants';
-
-import usePluginApi from 'hooks/usePluginApi';
+import Form from 'components/form';
+import Modal from 'components/modal';
 import useForm from 'hooks/useForm';
 
-const PatConnectModal = ({isVisible, onHide, onActionDone}: {isVisible: boolean; onHide: () => void; onActionDone: () => void}) => {
-    const {formFields, errorState, onChangeFormField, isErrorInFormValidation} = useForm(
+import usePluginApi from 'hooks/usePluginApi';
+import { useState } from 'react';
+
+const PatConnectModal = ({
+    isVisible,
+    onHide,
+    onActionDone,
+}: {
+    isVisible: boolean;
+    onHide: () => void;
+    onActionDone: () => void;
+}) => {
+    const { formFields, errorState, onChangeFormField, isErrorInFormValidation } = useForm(
         pluginConstants.form.patConnectModalFields,
     );
-    const {makeApiRequestWithCompletionStatus, getApiState} = usePluginApi();
+    const { makeApiRequestWithCompletionStatus, getApiState } = usePluginApi();
 
     const [showResultPanel, setShowResultPanel] = useState(false);
     const [errorMessage, setErrorMessage] = useState('');
@@ -21,23 +27,23 @@ const PatConnectModal = ({isVisible, onHide, onActionDone}: {isVisible: boolean;
         if (!isErrorInFormValidation()) {
             makeApiRequestWithCompletionStatus(
                 pluginConstants.pluginApiServiceConfigs.connectPat.apiServiceName,
-                formFields as {personalAccessToken: string},
+                formFields as { personalAccessToken: string },
             );
         }
     };
 
-    const {isLoading, isError} = getApiState(
+    const { isLoading, isError } = getApiState(
         pluginConstants.pluginApiServiceConfigs.connectPat.apiServiceName,
-        formFields as {personalAccessToken: string},
+        formFields as { personalAccessToken: string },
     );
 
     return (
         <Modal
             show={isVisible}
-            title='Connect with Personal Access Token'
+            title="Connect with Personal Access Token"
             onHide={onHide}
             onConfirm={onConfirm}
-            confirmBtnText='Connect'
+            confirmBtnText="Connect"
             cancelDisabled={isLoading}
             confirmDisabled={isLoading}
             loading={isLoading}
@@ -47,9 +53,11 @@ const PatConnectModal = ({isVisible, onHide, onActionDone}: {isVisible: boolean;
             <>
                 {showResultPanel ? (
                     <>
-                        <p style={{marginBottom: 20}}>
+                        <p style={{ marginBottom: 20 }}>
                             {errorMessage ||
-                                (isError ? pluginConstants.messages.error.patConnectFailed : pluginConstants.messages.error.patConnected)}
+                                (isError
+                                    ? pluginConstants.messages.error.patConnectFailed
+                                    : pluginConstants.messages.error.patConnected)}
                         </p>
                         <button
                             onClick={() => {
@@ -58,14 +66,14 @@ const PatConnectModal = ({isVisible, onHide, onActionDone}: {isVisible: boolean;
                                 onHide();
                                 onActionDone();
                             }}
-                            className='btn btn-primary'
+                            className="btn btn-primary"
                         >
                             {'Close'}
                         </button>
                     </>
                 ) : (
                     <Form
-                        key='personalAccessToken'
+                        key="personalAccessToken"
                         fieldConfig={pluginConstants.form.patConnectModalFields.personalAccessToken}
                         value={formFields.personalAccessToken ?? null}
                         onChange={(newValue) => onChangeFormField('personalAccessToken', newValue)}

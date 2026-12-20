@@ -1,4 +1,4 @@
-import {createSlice, PayloadAction} from '@reduxjs/toolkit';
+import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
 const initialState: GlobalModalState = {
     modalId: null,
@@ -20,6 +20,6 @@ export const globalModalSlice = createSlice({
     },
 });
 
-export const {setGlobalModalState, resetGlobalModalState} = globalModalSlice.actions;
+export const { setGlobalModalState, resetGlobalModalState } = globalModalSlice.actions;
 
 export default globalModalSlice.reducer;

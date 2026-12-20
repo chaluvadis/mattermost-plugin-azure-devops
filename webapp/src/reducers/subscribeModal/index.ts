@@ -1,4 +1,4 @@
-import {createSlice, PayloadAction} from '@reduxjs/toolkit';
+import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
 const initialState: SubscribeModalState = {
     visibility: false,
@@ -15,7 +15,7 @@ export const subscriptionModalSlice = createSlice({
             state.isCreated = action.payload.isActionDone ?? false;
 
             if (action.payload.commandArgs?.length === 3) {
-                state.serviceType = action.payload.commandArgs[2];
+                state.serviceType = action.payload.commandArgs[2]!;
                 return;
             }
 
@@ -39,6 +39,6 @@ export const subscriptionModalSlice = createSlice({
     },
 });
 
-export const {toggleShowSubscribeModal, toggleIsSubscribed, setServiceType} = subscriptionModalSlice.actions;
+export const { toggleShowSubscribeModal, toggleIsSubscribed, setServiceType } = subscriptionModalSlice.actions;
 
 export default subscriptionModalSlice.reducer;

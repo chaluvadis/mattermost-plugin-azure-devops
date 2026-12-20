@@ -1,5 +1,5 @@
-import React from 'react';
-import {Modal as RBModal} from 'react-bootstrap';
+import type { JSX } from 'react';
+import { Modal as RBModal } from 'react-bootstrap';
 
 import './styles.scss';
 
@@ -12,10 +12,25 @@ type ModalFooterProps = {
     confirmDisabled?: boolean;
     cancelDisabled?: boolean;
     confirmAction?: boolean;
-}
+};
 
-const ModalFooter = ({onConfirm, onHide, cancelBtnText, confirmBtnText, className = '', confirmDisabled, cancelDisabled, confirmAction}: ModalFooterProps) : JSX.Element => (
-    <RBModal.Footer className={confirmAction ? 'azd-modal__confirm-action' : `azd-modal__footer d-flex flex-column justify-content-center align-items-center ${className}`}>
+const ModalFooter = ({
+    onConfirm,
+    onHide,
+    cancelBtnText,
+    confirmBtnText,
+    className = '',
+    confirmDisabled,
+    cancelDisabled,
+    confirmAction,
+}: ModalFooterProps): JSX.Element => (
+    <RBModal.Footer
+        className={
+            confirmAction
+                ? 'azd-modal__confirm-action'
+                : `azd-modal__footer d-flex flex-column justify-content-center align-items-center ${className}`
+        }
+    >
         {onConfirm && (
             <button
                 className={`plugin-btn btn ${confirmAction ? 'btn-danger' : 'btn-primary azd-modal__confirm-btn'}`}

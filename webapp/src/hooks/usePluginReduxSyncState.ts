@@ -1,16 +1,20 @@
-import {useEffect} from 'react';
-import {useDispatch} from 'react-redux';
-
 import pluginConstants from 'pluginConstants';
-
-import {resetGlobalModalState} from 'reducers/globalModal';
-import {toggleIsLinkedProjectListChanged, toggleShowLinkModal} from 'reducers/linkModal';
-import {toggleShowSubscribeModal} from 'reducers/subscribeModal';
-import {toggleShowTaskModal} from 'reducers/taskModal';
-import {getGlobalModalState, getLinkModalState, getSubscribeModalState, getCreateTaskModalState, getRhsState, getWebsocketEventState} from 'selectors';
-
-import usePluginApi from 'hooks/usePluginApi';
 import useApiRequestCompletionState from 'hooks/useApiRequestCompletionState';
+import usePluginApi from 'hooks/usePluginApi';
+import { useEffect } from 'react';
+import { useDispatch } from 'react-redux';
+import { resetGlobalModalState } from 'reducers/globalModal';
+import { toggleIsLinkedProjectListChanged, toggleShowLinkModal } from 'reducers/linkModal';
+import { toggleShowSubscribeModal } from 'reducers/subscribeModal';
+import { toggleShowTaskModal } from 'reducers/taskModal';
+import {
+    getCreateTaskModalState,
+    getGlobalModalState,
+    getLinkModalState,
+    getRhsState,
+    getSubscribeModalState,
+    getWebsocketEventState,
+} from 'selectors';
 
 /**
  * This hook intercepts the redux changes for the plugin to perform common actions like
@@ -20,15 +24,15 @@ import useApiRequestCompletionState from 'hooks/useApiRequestCompletionState';
  * fetching linked project list on the opening of RHS, on linking of a new project, etc
  */
 function usePluginReduxSyncState() {
-    const {state, makeApiRequestWithCompletionStatus} = usePluginApi();
+    const { state, makeApiRequestWithCompletionStatus } = usePluginApi();
     const dispatch = useDispatch();
 
-    const {isConnected} = getWebsocketEventState(state);
-    const {modalId, commandArgs} = getGlobalModalState(state);
-    const {isSidebarOpen} = getRhsState(state);
-    const {visibility: linkProjectModalVisibility, isLinked} = getLinkModalState(state);
-    const {visibility: createTaskModalVisibility} = getCreateTaskModalState(state);
-    const {visibility: subscribeModalVisibility} = getSubscribeModalState(state);
+    const { isConnected } = getWebsocketEventState(state);
+    const { modalId, commandArgs } = getGlobalModalState(state);
+    const { isSidebarOpen } = getRhsState(state);
+    const { visibility: linkProjectModalVisibility, isLinked } = getLinkModalState(state);
+    const { visibility: createTaskModalVisibility } = getCreateTaskModalState(state);
+    const { visibility: subscribeModalVisibility } = getSubscribeModalState(state);
 
     // Check if user is connected
     useEffect(() => {
@@ -51,31 +55,27 @@ function usePluginReduxSyncState() {
     useEffect(() => {
         if (isConnected && modalId) {
             switch (modalId) {
-            case 'linkProject':
-                dispatch(toggleShowLinkModal({isVisible: true, commandArgs}));
-                break;
-            case 'subscribeProject':
-                dispatch(toggleShowSubscribeModal({isVisible: true, commandArgs}));
-                break;
-            case 'createBoardTask':
-                dispatch(toggleShowTaskModal({isVisible: true, commandArgs}));
+                case 'linkProject':
+                    dispatch(toggleShowLinkModal({ isVisible: true, commandArgs }));
+                    break;
+                case 'subscribeProject':
+                    dispatch(toggleShowSubscribeModal({ isVisible: true, commandArgs }));
+                    break;
+                case 'createBoardTask':
+                    dispatch(toggleShowTaskModal({ isVisible: true, commandArgs }));
             }
         }
 
         if (!isConnected) {
-            dispatch(toggleShowLinkModal({isVisible: false, commandArgs}));
-            dispatch(toggleShowSubscribeModal({isVisible: false, commandArgs}));
-            dispatch(toggleShowTaskModal({isVisible: false, commandArgs}));
+            dispatch(toggleShowLinkModal({ isVisible: false, commandArgs }));
+            dispatch(toggleShowSubscribeModal({ isVisible: false, commandArgs }));
+            dispatch(toggleShowTaskModal({ isVisible: false, commandArgs }));
         }
     }, [modalId, isConnected]);
 
     useEffect(() => {
         dispatch(resetGlobalModalState());
-    }, [
-        linkProjectModalVisibility,
-        createTaskModalVisibility,
-        subscribeModalVisibility,
-    ]);
+    }, [linkProjectModalVisibility, createTaskModalVisibility, subscribeModalVisibility]);
 
     // Fetch the list of linked projects
     useEffect(() => {
@@ -88,13 +88,7 @@ function usePluginReduxSyncState() {
                 pluginConstants.pluginApiServiceConfigs.getAllLinkedProjectsList.apiServiceName,
             );
         }
-    }, [
-        isLinked,
-        isSidebarOpen,
-        isConnected,
-        createTaskModalVisibility,
-        subscribeModalVisibility,
-    ]);
+    }, [isLinked, isSidebarOpen, isConnected, createTaskModalVisibility, subscribeModalVisibility]);
 }
 
 export default usePluginReduxSyncState;

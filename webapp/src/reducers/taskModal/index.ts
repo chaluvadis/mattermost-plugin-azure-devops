@@ -1,6 +1,6 @@
-import {createSlice, PayloadAction} from '@reduxjs/toolkit';
+import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
-import {getCreateTaskModalCommandArgs} from 'utils';
+import { getCreateTaskModalCommandArgs } from 'utils';
 
 const initialState: CreateTaskModalState = {
     visibility: false,
@@ -20,7 +20,9 @@ export const createTaskModalSlice = createSlice({
             state.commandArgs.description = '';
 
             if (action.payload.commandArgs.length > 1) {
-                const {title, description} = getCreateTaskModalCommandArgs(action.payload.commandArgs) as CreateTaskCommandArgs;
+                const { title, description } = getCreateTaskModalCommandArgs(
+                    action.payload.commandArgs,
+                ) as CreateTaskCommandArgs;
                 state.commandArgs.title = title;
                 state.commandArgs.description = description;
             }
@@ -28,6 +30,6 @@ export const createTaskModalSlice = createSlice({
     },
 });
 
-export const {toggleShowTaskModal} = createTaskModalSlice.actions;
+export const { toggleShowTaskModal } = createTaskModalSlice.actions;
 
 export default createTaskModalSlice.reducer;

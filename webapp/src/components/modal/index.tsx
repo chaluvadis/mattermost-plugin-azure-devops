@@ -1,10 +1,9 @@
-import React from 'react';
-import {Modal as RBModal} from 'react-bootstrap';
-
-import ModalHeader from './subComponents/modalHeader';
-import ModalLoader from './subComponents/modalLoader';
+import type { JSX } from 'react';
+import { Modal as RBModal } from 'react-bootstrap';
 import ModalBody from './subComponents/modalBody';
 import ModalFooter from './subComponents/modalFooter';
+import ModalHeader from './subComponents/modalHeader';
+import ModalLoader from './subComponents/modalLoader';
 import ModalSubTitleAndError from './subComponents/modalSubtitleAndError';
 
 type ModalProps = {
@@ -24,9 +23,26 @@ type ModalProps = {
     confirmDisabled?: boolean;
     cancelDisabled?: boolean;
     showFooter?: boolean;
-}
+};
 
-const Modal = ({show, onHide, showCloseIconInHeader = true, children, title, subTitle, onConfirm, confirmAction, confirmBtnText, cancelBtnText, className = '', loading = false, error, confirmDisabled = false, cancelDisabled = false, showFooter = true}: ModalProps) => (
+const Modal = ({
+    show,
+    onHide,
+    showCloseIconInHeader = true,
+    children,
+    title,
+    subTitle,
+    onConfirm,
+    confirmAction,
+    confirmBtnText,
+    cancelBtnText,
+    className = '',
+    loading = false,
+    error,
+    confirmDisabled = false,
+    cancelDisabled = false,
+    showFooter = true,
+}: ModalProps) => (
     <RBModal
         show={show}
         onHide={onHide}
@@ -38,30 +54,25 @@ const Modal = ({show, onHide, showCloseIconInHeader = true, children, title, sub
             showCloseIconInHeader={showCloseIconInHeader}
             onHide={onHide}
         />
-        <ModalLoader loading={loading}/>
+        <ModalLoader loading={loading} />
         <ModalBody>
             <>
-                <ModalSubTitleAndError
-                    subTitle={subTitle}
-                />
+                <ModalSubTitleAndError subTitle={subTitle} />
                 {children}
-                <ModalSubTitleAndError
-                    error={error}
-                />
+                <ModalSubTitleAndError error={error} />
             </>
         </ModalBody>
-        {
-            showFooter &&
-                <ModalFooter
-                    onHide={onHide}
-                    onConfirm={onConfirm ?? null}
-                    cancelBtnText={cancelBtnText}
-                    confirmBtnText={confirmBtnText}
-                    confirmAction={confirmAction}
-                    confirmDisabled={confirmDisabled}
-                    cancelDisabled={cancelDisabled}
-                />
-        }
+        {showFooter && (
+            <ModalFooter
+                onHide={onHide}
+                onConfirm={onConfirm ?? null}
+                cancelBtnText={cancelBtnText}
+                confirmBtnText={confirmBtnText}
+                confirmAction={confirmAction}
+                confirmDisabled={confirmDisabled}
+                cancelDisabled={cancelDisabled}
+            />
+        )}
     </RBModal>
 );
 

@@ -1,34 +1,28 @@
-import React, {memo, useEffect, useMemo, useState} from 'react';
-import {useDispatch, useSelector} from 'react-redux';
-import InfiniteScroll from 'react-infinite-scroll-component';
-
-import {GlobalState} from 'mattermost-redux/types/store';
-
-import EmptyState from 'components/emptyState';
-import SubscriptionCard from 'components/card/subscription';
-import LinearLoader from 'components/loader/linear';
-import ConfirmationModal from 'components/modal/confirmationModal';
-import Spinner from 'components/loader/spinner';
-
 import pluginConstants from 'pluginConstants';
-
-import {toggleIsSubscribed, toggleShowSubscribeModal} from 'reducers/subscribeModal';
-import {toggleIsSubscriptionDeleted} from 'reducers/websocketEvent';
-import {resetProjectDetails} from 'reducers/projectDetails';
-import {getSubscribeModalState, getWebsocketEventState} from 'selectors';
-
-import usePluginApi from 'hooks/usePluginApi';
+import SubscriptionCard from 'components/card/subscription';
+import EmptyState from 'components/emptyState';
+import LinearLoader from 'components/loader/linear';
+import Spinner from 'components/loader/spinner';
+import ConfirmationModal from 'components/modal/confirmationModal';
 import useApiRequestCompletionState from 'hooks/useApiRequestCompletionState';
-
+import usePluginApi from 'hooks/usePluginApi';
 import usePreviousState from 'hooks/usePreviousState';
+import type { GlobalState } from 'mattermost-redux/types/store';
+import { memo, useEffect, useMemo, useState } from 'react';
+import InfiniteScroll from 'react-infinite-scroll-component';
+import { useDispatch, useSelector } from 'react-redux';
+import { resetProjectDetails } from 'reducers/projectDetails';
+import { toggleIsSubscribed, toggleShowSubscribeModal } from 'reducers/subscribeModal';
+import { toggleIsSubscriptionDeleted } from 'reducers/websocketEvent';
+import { getSubscribeModalState, getWebsocketEventState } from 'selectors';
 
 import utils from 'utils';
 
 import Header from './header';
 
 const ProjectDetails = memo((projectDetails: ProjectDetails) => {
-    const {projectName, organizationName, projectID} = projectDetails;
-    const {defaultPage, defaultPerPageLimit, defaultSubscriptionFilters} = pluginConstants.common;
+    const { projectName, organizationName, projectID } = projectDetails;
+    const { defaultPage, defaultPerPageLimit, defaultSubscriptionFilters } = pluginConstants.common;
 
     // State variables
     const [paginationQueryParams, setPaginationQueryParams] = useState<PaginationQueryParams>({
@@ -40,32 +34,49 @@ const ProjectDetails = memo((projectDetails: ProjectDetails) => {
     const [filter, setFilter] = useState<SubscriptionFilters>(defaultSubscriptionFilters);
     const [showSubscriptionConfirmationModal, setShowSubscriptionConfirmationModal] = useState(false);
     const [subscriptionToBeDeleted, setSubscriptionToBeDeleted] = useState<SubscriptionPayload>();
-    const [deleteConfirmationModalError, setDeleteConfirmationModalError] = useState<ConfirmationModalErrorPanelProps | null>(null);
+    const [deleteConfirmationModalError, setDeleteConfirmationModalError] =
+        useState<ConfirmationModalErrorPanelProps | null>(null);
 
     // Hooks
-    const {currentChannelId} = useSelector((reduxState: GlobalState) => reduxState.entities.channels);
-    const {currentTeamId} = useSelector((reduxState: GlobalState) => reduxState.entities.teams);
-    const previousState = usePreviousState({currentChannelId});
+    const { currentChannelId } = useSelector((reduxState: GlobalState) => reduxState.entities.channels);
+    const { currentTeamId } = useSelector((reduxState: GlobalState) => reduxState.entities.teams);
+    const previousState = usePreviousState({ currentChannelId });
     const dispatch = useDispatch();
-    const {makeApiRequestWithCompletionStatus, getApiState, state} = usePluginApi();
+    const { makeApiRequestWithCompletionStatus, getApiState, state } = usePluginApi();
 
-    const subscriptionListApiParams = useMemo<FetchSubscriptionList>(() => ({
-        organization: organizationName,
-        project: projectName,
-        channel_id: showAllSubscriptions ? '' : currentChannelId,
-        page: paginationQueryParams.page,
-        per_page: paginationQueryParams.per_page,
-        created_by: filter.createdBy,
-        service_type: filter.serviceType,
-        event_type: filter.eventType,
-        team_id: currentTeamId,
-    }), [organizationName, projectName, currentChannelId, currentTeamId, showAllSubscriptions, paginationQueryParams, filter]);
+    const subscriptionListApiParams = useMemo<FetchSubscriptionList>(
+        () => ({
+            organization: organizationName,
+            project: projectName,
+            channel_id: showAllSubscriptions ? '' : currentChannelId,
+            page: paginationQueryParams.page,
+            per_page: paginationQueryParams.per_page,
+            created_by: filter.createdBy,
+            service_type: filter.serviceType,
+            event_type: filter.eventType,
+            team_id: currentTeamId,
+        }),
+        [
+            organizationName,
+            projectName,
+            currentChannelId,
+            currentTeamId,
+            showAllSubscriptions,
+            paginationQueryParams,
+            filter,
+        ],
+    );
 
-    const {data, isLoading} = getApiState(pluginConstants.pluginApiServiceConfigs.getSubscriptionList.apiServiceName, subscriptionListApiParams);
-    const subscriptionListReturnedByApi = data as SubscriptionDetails[] || [];
-    const hasMoreSubscriptions = useMemo<boolean>(() => (
-        subscriptionListReturnedByApi.length !== 0 && subscriptionListReturnedByApi.length === defaultPerPageLimit
-    ), [subscriptionListReturnedByApi]);
+    const { data, isLoading } = getApiState(
+        pluginConstants.pluginApiServiceConfigs.getSubscriptionList.apiServiceName,
+        subscriptionListApiParams,
+    );
+    const subscriptionListReturnedByApi = (data as SubscriptionDetails[]) || [];
+    const hasMoreSubscriptions = useMemo<boolean>(
+        () =>
+            subscriptionListReturnedByApi.length !== 0 && subscriptionListReturnedByApi.length === defaultPerPageLimit,
+        [subscriptionListReturnedByApi],
+    );
 
     const handlePagination = (reset = false) => {
         if (reset) {
@@ -85,7 +96,13 @@ const ProjectDetails = memo((projectDetails: ProjectDetails) => {
 
     // Opens subscription modal
     const handleSubscriptionModal = () => {
-        dispatch(toggleShowSubscribeModal({isVisible: true, commandArgs: [], args: [organizationName, projectName, projectID]}));
+        dispatch(
+            toggleShowSubscribeModal({
+                isVisible: true,
+                commandArgs: [],
+                args: [organizationName, projectName, projectID],
+            }),
+        );
     };
 
     // Opens a confirmation modal to confirm deletion of a subscription
@@ -141,10 +158,11 @@ const ProjectDetails = memo((projectDetails: ProjectDetails) => {
     };
 
     // Fetch subscription list
-    const fetchSubscriptionList = () => makeApiRequestWithCompletionStatus(
-        pluginConstants.pluginApiServiceConfigs.getSubscriptionList.apiServiceName,
-        subscriptionListApiParams,
-    );
+    const fetchSubscriptionList = () =>
+        makeApiRequestWithCompletionStatus(
+            pluginConstants.pluginApiServiceConfigs.getSubscriptionList.apiServiceName,
+            subscriptionListApiParams,
+        );
 
     useApiRequestCompletionState({
         serviceName: pluginConstants.pluginApiServiceConfigs.getSubscriptionList.apiServiceName,
@@ -155,7 +173,11 @@ const ProjectDetails = memo((projectDetails: ProjectDetails) => {
     });
 
     // Handles deletion of a subscription and fetching the modified subscription list
-    const handleConfirmDeleteSubscription = () => makeApiRequestWithCompletionStatus(pluginConstants.pluginApiServiceConfigs.deleteSubscription.apiServiceName, subscriptionToBeDeleted);
+    const handleConfirmDeleteSubscription = () =>
+        makeApiRequestWithCompletionStatus(
+            pluginConstants.pluginApiServiceConfigs.deleteSubscription.apiServiceName,
+            subscriptionToBeDeleted,
+        );
 
     useApiRequestCompletionState({
         serviceName: pluginConstants.pluginApiServiceConfigs.deleteSubscription.apiServiceName,
@@ -202,11 +224,7 @@ const ProjectDetails = memo((projectDetails: ProjectDetails) => {
         }
 
         fetchSubscriptionList();
-    }, [
-        currentChannelId,
-        currentTeamId,
-        paginationQueryParams,
-    ]);
+    }, [currentChannelId, currentTeamId, paginationQueryParams]);
 
     // Fetch the subscription list when new subscription is created
     useEffect(() => {
@@ -224,7 +242,10 @@ const ProjectDetails = memo((projectDetails: ProjectDetails) => {
         }
     }, [getWebsocketEventState(state).isSubscriptionDeleted]);
 
-    const {isLoading: isDeleteSubscriptionLoading} = getApiState(pluginConstants.pluginApiServiceConfigs.deleteSubscription.apiServiceName, subscriptionToBeDeleted);
+    const { isLoading: isDeleteSubscriptionLoading } = getApiState(
+        pluginConstants.pluginApiServiceConfigs.deleteSubscription.apiServiceName,
+        subscriptionToBeDeleted,
+    );
 
     return (
         <>
@@ -233,14 +254,14 @@ const ProjectDetails = memo((projectDetails: ProjectDetails) => {
                 onHide={() => setShowSubscriptionConfirmationModal(false)}
                 onConfirm={handleConfirmDeleteSubscription}
                 isLoading={isDeleteSubscriptionLoading}
-                confirmBtnText='Delete'
-                description='Are you sure you want to delete this subscription?'
-                title='Confirm Delete Subscription'
+                confirmBtnText="Delete"
+                description="Are you sure you want to delete this subscription?"
+                title="Confirm Delete Subscription"
                 showErrorPanel={deleteConfirmationModalError}
             />
-            {isLoading && <LinearLoader extraClass='top-0'/>}
-            <div className='rhs-wrapper'>
-                <div className='padding-16'>
+            {isLoading && <LinearLoader extraClass="top-0" />}
+            <div className="rhs-wrapper">
+                <div className="padding-16">
                     <Header
                         projectDetails={projectDetails}
                         handleResetProjectDetails={handleResetProjectDetails}
@@ -252,56 +273,53 @@ const ProjectDetails = memo((projectDetails: ProjectDetails) => {
                         setSubscriptionList={setSubscriptionList}
                     />
                 </div>
-                {
-                    subscriptionList.length ? (
-                        <>
-                            <div
-                                className='rhs-wrapper__content padding-16'
-                                id='scrollableArea'
+                {subscriptionList.length ? (
+                    <>
+                        <div
+                            className="rhs-wrapper__content padding-16"
+                            id="scrollableArea"
+                        >
+                            <InfiniteScroll
+                                dataLength={defaultPerPageLimit}
+                                next={handlePagination}
+                                hasMore={hasMoreSubscriptions}
+                                loader={<Spinner />}
+                                endMessage={
+                                    <p style={{ textAlign: 'center' }}>
+                                        <b>{'No more subscriptions present.'}</b>
+                                    </p>
+                                }
+                                scrollableTarget="scrollableArea"
                             >
-                                <InfiniteScroll
-                                    dataLength={defaultPerPageLimit}
-                                    next={handlePagination}
-                                    hasMore={hasMoreSubscriptions}
-                                    loader={<Spinner/>}
-                                    endMessage={
-                                        <p style={{textAlign: 'center'}}>
-                                            <b>{'No more subscriptions present.'}</b>
-                                        </p>
-                                    }
-                                    scrollableTarget='scrollableArea'
-                                >
-
-                                    {subscriptionList.map((item) => (
-                                        <SubscriptionCard
-                                            subscriptionDetails={item}
-                                            key={item.mattermostUserID}
-                                            handleDeleteSubscrption={handleDeleteSubscription}
-                                        />
-                                    ))}
-                                </InfiniteScroll>
-                            </div>
-                            <div className='rhs-project-list-wrapper'>
-                                <button
-                                    onClick={handleSubscriptionModal}
-                                    className='plugin-btn no-data__btn btn btn-primary project-list-btn'
-                                >
-                                    {'Add New Subscription'}
-                                </button>
-                            </div>
-                        </>
-                    ) : (
-                        <EmptyState
-                            title='No subscriptions yet'
-                            subTitle={{text: 'You can add a subscription by clicking the below button.'}}
-                            buttonText='Add new subscription'
-                            buttonAction={handleSubscriptionModal}
-                            icon='subscriptions'
-                            wrapperExtraClass='margin-top-80'
-                            isLoading={isLoading}
-                        />
-                    )
-                }
+                                {subscriptionList.map((item) => (
+                                    <SubscriptionCard
+                                        subscriptionDetails={item}
+                                        key={item.mattermostUserID}
+                                        handleDeleteSubscrption={handleDeleteSubscription}
+                                    />
+                                ))}
+                            </InfiniteScroll>
+                        </div>
+                        <div className="rhs-project-list-wrapper">
+                            <button
+                                onClick={handleSubscriptionModal}
+                                className="plugin-btn no-data__btn btn btn-primary project-list-btn"
+                            >
+                                {'Add New Subscription'}
+                            </button>
+                        </div>
+                    </>
+                ) : (
+                    <EmptyState
+                        title="No subscriptions yet"
+                        subTitle={{ text: 'You can add a subscription by clicking the below button.' }}
+                        buttonText="Add new subscription"
+                        buttonAction={handleSubscriptionModal}
+                        icon="subscriptions"
+                        wrapperExtraClass="margin-top-80"
+                        isLoading={isLoading}
+                    />
+                )}
             </div>
         </>
     );

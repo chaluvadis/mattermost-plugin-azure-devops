@@ -1,4 +1,4 @@
-import {createSlice, PayloadAction} from '@reduxjs/toolkit';
+import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
 const initialState: ProjectDetails = {
     mattermostUserID: '',
@@ -27,6 +27,6 @@ export const projectDetailsSlice = createSlice({
 });
 
 // Action creators are generated for each case reducer function
-export const {setProjectDetails, resetProjectDetails} = projectDetailsSlice.actions;
+export const { setProjectDetails, resetProjectDetails } = projectDetailsSlice.actions;
 
 export default projectDetailsSlice.reducer;

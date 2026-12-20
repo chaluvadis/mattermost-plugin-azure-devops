@@ -1,29 +1,26 @@
-import React from 'react';
-
 import Tooltip from 'components/tooltip';
 
-import {onPressingEnterKey} from 'utils';
+import { onPressingEnterKey } from 'utils';
 
 type BackButtonProps = {
-    onClick: () => void
-}
+    onClick: () => void;
+};
 
-const BackButton = ({onClick}: BackButtonProps) => (
+const BackButton = ({ onClick }: BackButtonProps) => (
     <Tooltip tooltipContent={'Back'}>
         <svg
-            tabIndex={0}
-            className='link-title margin-right-8 svg-icon-stroke-color'
+            className="link-title margin-right-8 svg-icon-stroke-color"
             onKeyDown={(event) => onPressingEnterKey(event, onClick)}
             onClick={onClick}
-            width='9'
-            height='15'
-            viewBox='0 0 9 15'
-            fill='none'
-            xmlns='http://www.w3.org/2000/svg'
+            width="9"
+            height="15"
+            viewBox="0 0 9 15"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
         >
             <path
-                d='M8 1L1.49999 7.50001L8 14'
-                strokeWidth='2'
+                d="M8 1L1.49999 7.50001L8 14"
+                strokeWidth="2"
             />
         </svg>
     </Tooltip>

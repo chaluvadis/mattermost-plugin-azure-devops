@@ -1,21 +1,20 @@
-import {Store, Action} from 'redux';
-import {GlobalState} from 'mattermost-redux/types/store';
+import type { GlobalState } from 'mattermost-redux/types/store';
+import { toggleIsConnected, toggleIsSubscriptionDeleted } from 'reducers/websocketEvent';
+import type { Action, Store } from 'redux';
 
-import {toggleIsConnected, toggleIsSubscriptionDeleted} from 'reducers/websocketEvent';
-
-export function handleConnect(store: Store<GlobalState, Action<Record<string, unknown>>>) {
+export function handleConnect(store: Store<GlobalState, Action>) {
     return (_: WebsocketEventParams) => {
         store.dispatch(toggleIsConnected(true) as Action);
     };
 }
 
-export function handleDisconnect(store: Store<GlobalState, Action<Record<string, unknown>>>) {
+export function handleDisconnect(store: Store<GlobalState, Action>) {
     return (_: WebsocketEventParams) => {
         store.dispatch(toggleIsConnected(false) as Action);
     };
 }
 
-export function handleSubscriptionDeleted(store: Store<GlobalState, Action<Record<string, unknown>>>) {
+export function handleSubscriptionDeleted(store: Store<GlobalState, Action>) {
     return (_: WebsocketEventParams) => {
         store.dispatch(toggleIsSubscriptionDeleted(true) as Action);
     };

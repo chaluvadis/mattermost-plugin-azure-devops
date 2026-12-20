@@ -1,0 +1,83 @@
+{
+    "$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
+    "vcs": {
+        "enabled": true,
+        "clientKind": "git",
+        "useIgnoreFile": true
+    },
+    "files": {
+        "includes": ["src/**/*.{js,jsx,ts,tsx}"]
+    },
+    "formatter": {
+        "enabled": true,
+        "indentStyle": "space",
+        "indentWidth": 4,
+        "lineWidth": 120,
+        "attributePosition": "multiline",
+        "bracketSameLine": false
+    },
+    "linter": {
+        "enabled": true,
+        "rules": {
+            "recommended": true,
+            "correctness": {
+                "noUnusedImports": "warn",
+                "noUnusedVariables": "warn",
+                "useExhaustiveDependencies": "off"
+            },
+            "a11y": {
+                "noSvgWithoutTitle": "off",
+                "useButtonType": "off",
+                "noLabelWithoutControl": "off",
+                "useKeyWithClickEvents": "off",
+                "useSemanticElements": "off"
+            },
+            "performance": {
+                "noDelete": "warn"
+            },
+            "style": {
+                "noNonNullAssertion": "off",
+                "useBlockStatements": "off",
+                "useConsistentArrayType": "warn",
+                "useShorthandAssign": "warn",
+                "useTemplate": "warn",
+                "useConsistentTestIt": "off"
+            },
+            "suspicious": {
+                "noExplicitAny": "off",
+                "noAssignInExpressions": "error",
+                "noImplicitAnyLet": "off",
+                "useIterableCallbackReturn": "off"
+            },
+            "complexity": {
+                "noUselessFragments": "off",
+                "noBannedTypes": "off",
+                "useOptionalChain": "warn"
+            }
+        }
+    },
+    "javascript": {
+        "formatter": {
+            "quoteStyle": "single",
+            "jsxQuoteStyle": "double",
+            "quoteProperties": "asNeeded",
+            "trailingCommas": "all",
+            "semicolons": "always",
+            "arrowParentheses": "always",
+            "bracketSpacing": true
+        },
+        "globals": [
+            "React",
+            "ReactDOM",
+            "describe",
+            "it",
+            "expect",
+            "jest",
+            "beforeEach",
+            "afterEach",
+            "beforeAll",
+            "afterAll"
+        ],
+        "jsxRuntime": "transparent"
+    }
+}

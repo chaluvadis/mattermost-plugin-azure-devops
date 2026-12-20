@@ -1,4 +1,4 @@
-import {SVGIcons} from './icons';
+import { SVGIcons } from './icons';
 
 export const pluginId = 'mattermost-plugin-azure-devops';
 
