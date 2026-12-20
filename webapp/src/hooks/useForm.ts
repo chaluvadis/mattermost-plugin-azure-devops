@@ -1,6 +1,5 @@
-import {useState} from 'react';
-
-import {eventType, serviceType} from 'pluginConstants/common';
+import { eventType, serviceType } from 'pluginConstants/common';
+import { useState } from 'react';
 
 // Set initial value of form fields
 const getInitialFieldValues = (
@@ -12,7 +11,7 @@ const getInitialFieldValues = (
             ...fields,
             [field as FormFieldNames]:
                 formFields[field as FormFieldNames]?.value ||
-                (field as FormFieldNames === 'timestamp' ? Date.now().toString() : ''),
+                ((field as FormFieldNames) === 'timestamp' ? Date.now().toString() : ''),
         };
     });
 
@@ -47,10 +46,10 @@ const getValidationErrorMessage = (
     validationType: ValidationTypes,
 ): string => {
     switch (validationType) {
-    case 'isRequired':
-        return formFields[fieldName] ? '' : `${fieldLabel} is required`;
-    default:
-        return '';
+        case 'isRequired':
+            return formFields[fieldName] ? '' : `${fieldLabel} is required`;
+        default:
+            return '';
     }
 };
 
@@ -69,18 +68,31 @@ function useForm(initialFormFields: Partial<Record<FormFieldNames, ModalFormFiel
      * and reset field error state
      */
     const onChangeFormField = (fieldName: FormFieldNames, value: string) => {
-        setErrorState({...errorState, [fieldName]: ''});
+        setErrorState({ ...errorState, [fieldName]: '' });
         if (fieldName === eventType) {
-            setFormFields({...getInitialFieldValues(initialFormFields), [fieldName]: value, organization: formFields.organization, project: formFields.project, channelID: formFields.channelID, serviceType: formFields.serviceType});
+            setFormFields({
+                ...getInitialFieldValues(initialFormFields),
+                [fieldName]: value,
+                organization: formFields.organization,
+                project: formFields.project,
+                channelID: formFields.channelID,
+                serviceType: formFields.serviceType,
+            });
             return;
         }
 
         if (fieldName === serviceType) {
-            setFormFields({...getInitialFieldValues(initialFormFields), [fieldName]: value, organization: formFields.organization, project: formFields.project, channelID: formFields.channelID});
+            setFormFields({
+                ...getInitialFieldValues(initialFormFields),
+                [fieldName]: value,
+                organization: formFields.organization,
+                project: formFields.project,
+                channelID: formFields.channelID,
+            });
             return;
         }
 
-        setFormFields({...formFields, [fieldName]: value});
+        setFormFields({ ...formFields, [fieldName]: value });
     };
 
     // Validate all form fields and set error if any
@@ -124,7 +136,14 @@ function useForm(initialFormFields: Partial<Record<FormFieldNames, ModalFormFiel
         setFormFields(modifiedFormFields);
     };
 
-    return {formFields, errorState, setSpecificFieldValue, onChangeFormField, isErrorInFormValidation, resetFormFields};
+    return {
+        formFields,
+        errorState,
+        setSpecificFieldValue,
+        onChangeFormField,
+        isErrorInFormValidation,
+        resetFormFields,
+    };
 }
 
 export default useForm;

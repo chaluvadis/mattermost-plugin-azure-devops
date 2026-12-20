@@ -1,23 +1,20 @@
-import React, {useEffect, useState} from 'react';
-import {useDispatch} from 'react-redux';
+import pluginConstants from 'pluginConstants';
+import Form from 'components/form';
 
 import Modal from 'components/modal';
-import Form from 'components/form';
 import ResultPanel from 'components/resultPanel';
-
-import pluginConstants from 'pluginConstants';
-
-import {toggleShowLinkModal} from 'reducers/linkModal';
-import {getLinkModalState} from 'selectors';
-
-import usePluginApi from 'hooks/usePluginApi';
-import useForm from 'hooks/useForm';
 import useApiRequestCompletionState from 'hooks/useApiRequestCompletionState';
+import useForm from 'hooks/useForm';
+import usePluginApi from 'hooks/usePluginApi';
+import { useEffect, useState } from 'react';
+import { useDispatch } from 'react-redux';
+import { toggleShowLinkModal } from 'reducers/linkModal';
+import { getLinkModalState } from 'selectors';
 
 import Utils from 'utils';
 
 const LinkModal = () => {
-    const {linkProjectModal: linkProjectModalFields} = pluginConstants.form;
+    const { linkProjectModal: linkProjectModalFields } = pluginConstants.form;
 
     // Hooks
     const {
@@ -28,18 +25,18 @@ const LinkModal = () => {
         resetFormFields,
         isErrorInFormValidation,
     } = useForm(linkProjectModalFields);
-    const {makeApiRequestWithCompletionStatus, state, getApiState} = usePluginApi();
+    const { makeApiRequestWithCompletionStatus, state, getApiState } = usePluginApi();
     const dispatch = useDispatch();
 
     // State variables
-    const {visibility, organization, project} = getLinkModalState(state);
+    const { visibility, organization, project } = getLinkModalState(state);
     const [showResultPanel, setShowResultPanel] = useState(false);
     const [resultPanelHeader, setResultPanelHeader] = useState(pluginConstants.common.projectLinkedSuccessfullyMessage);
     const [errorMessage, setErrorMessage] = useState('');
 
     // Function to hide the modal and reset all the states.
     const resetModalState = () => {
-        dispatch(toggleShowLinkModal({isVisible: false, commandArgs: []}));
+        dispatch(toggleShowLinkModal({ isVisible: false, commandArgs: [] }));
         setErrorMessage('');
         resetFormFields();
         setShowResultPanel(false);
@@ -49,7 +46,7 @@ const LinkModal = () => {
     // Opens link project modal
     const handleOpenLinkProjectModal = () => {
         resetModalState();
-        dispatch(toggleShowLinkModal({isVisible: true, commandArgs: []}));
+        dispatch(toggleShowLinkModal({ isVisible: true, commandArgs: [] }));
     };
 
     // Handles on confirming link project
@@ -71,9 +68,10 @@ const LinkModal = () => {
                 setResultPanelHeader(pluginConstants.common.projectAlreadyLinkedMessage);
             }
             setShowResultPanel(true);
-            dispatch(toggleShowLinkModal({isVisible: true, commandArgs: [], isActionDone: true}));
+            dispatch(toggleShowLinkModal({ isVisible: true, commandArgs: [], isActionDone: true }));
         },
-        handleError: () => setErrorMessage(Utils.getErrorMessage(isError, 'LinkProjectModal', error as ApiErrorResponse)),
+        handleError: () =>
+            setErrorMessage(Utils.getErrorMessage(isError, 'LinkProjectModal', error as ApiErrorResponse)),
     });
 
     // Set modal field values
@@ -84,15 +82,18 @@ const LinkModal = () => {
         });
     }, [visibility]);
 
-    const {isLoading, isError, error, data} = getApiState(pluginConstants.pluginApiServiceConfigs.createLink.apiServiceName, formFields as LinkPayload);
+    const { isLoading, isError, error, data } = getApiState(
+        pluginConstants.pluginApiServiceConfigs.createLink.apiServiceName,
+        formFields as LinkPayload,
+    );
 
     return (
         <Modal
             show={visibility}
-            title='Link New Project'
+            title="Link New Project"
             onHide={resetModalState}
             onConfirm={onConfirm}
-            confirmBtnText='Link New Project'
+            confirmBtnText="Link New Project"
             cancelDisabled={isLoading}
             confirmDisabled={isLoading}
             loading={isLoading}
@@ -100,28 +101,26 @@ const LinkModal = () => {
             error={errorMessage}
         >
             <>
-                {
-                    showResultPanel ? (
-                        <ResultPanel
-                            header={resultPanelHeader}
-                            primaryBtnText='Link new project'
-                            secondaryBtnText='Close'
-                            onPrimaryBtnClick={handleOpenLinkProjectModal}
-                            onSecondaryBtnClick={resetModalState}
+                {showResultPanel ? (
+                    <ResultPanel
+                        header={resultPanelHeader}
+                        primaryBtnText="Link new project"
+                        secondaryBtnText="Close"
+                        onPrimaryBtnClick={handleOpenLinkProjectModal}
+                        onSecondaryBtnClick={resetModalState}
+                    />
+                ) : (
+                    Object.keys(linkProjectModalFields).map((field) => (
+                        <Form
+                            key={linkProjectModalFields[field as LinkProjectModalFields].label}
+                            fieldConfig={linkProjectModalFields[field as LinkProjectModalFields]}
+                            value={formFields[field as LinkProjectModalFields] ?? null}
+                            onChange={(newValue) => onChangeFormField(field as LinkProjectModalFields, newValue)}
+                            error={errorState[field as LinkProjectModalFields]}
+                            isDisabled={isLoading}
                         />
-                    ) : (
-                        Object.keys(linkProjectModalFields).map((field) => (
-                            <Form
-                                key={linkProjectModalFields[field as LinkProjectModalFields].label}
-                                fieldConfig={linkProjectModalFields[field as LinkProjectModalFields]}
-                                value={formFields[field as LinkProjectModalFields] ?? null}
-                                onChange={(newValue) => onChangeFormField(field as LinkProjectModalFields, newValue)}
-                                error={errorState[field as LinkProjectModalFields]}
-                                isDisabled={isLoading}
-                            />
-                        ))
-                    )
-                }
+                    ))
+                )}
             </>
         </Modal>
     );

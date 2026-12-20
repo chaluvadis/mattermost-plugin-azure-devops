@@ -1,7 +1,7 @@
-import React, {forwardRef} from 'react';
-
-import SVGWrapper from 'components/svgWrapper';
 import pluginConstants from 'pluginConstants';
+import SVGWrapper from 'components/svgWrapper';
+import type { JSX } from 'react';
+import { forwardRef } from 'react';
 
 type ResultPanelProps = {
     iconClass?: string | null;
@@ -13,51 +13,56 @@ type ResultPanelProps = {
     onSecondaryBtnClick?: () => void;
 };
 
-const ResultPanel = forwardRef<HTMLDivElement, ResultPanelProps>(({
-    header,
-    className = '',
-    primaryBtnText,
-    secondaryBtnText,
-    onPrimaryBtnClick,
-    onSecondaryBtnClick,
-    iconClass,
-}: ResultPanelProps, feedAddedRef): JSX.Element => (
-    <div
-        className={`modal__body modal-body d-flex align-items-center justify-content-center flex-column secondary-panel ${className}`}
-        ref={feedAddedRef}
-    >
-        <>
-            {iconClass ? (
-                <i className={`fa result-panel-icon ${iconClass || 'fa-check-circle-o'}`}/>
-            ) : (
-                <SVGWrapper
-                    className='result-panel-icon'
-                    width={58}
-                    height={58}
-                    viewBox='0 0 58 58'
-                >
-                    {pluginConstants.SVGIcons.check}
-                </SVGWrapper>
-            )}
-            <h3 className='result-panel-text'>{header || 'Add new'}</h3>
-            {onPrimaryBtnClick && (
-                <button
-                    className='btn btn-primary'
-                    onClick={onPrimaryBtnClick}
-                >
-                    {primaryBtnText || 'Create new'}
-                </button>
-            )}
-            {onSecondaryBtnClick && (
-                <button
-                    className='btn btn-link result-panel-close-btn'
-                    onClick={onSecondaryBtnClick}
-                >
-                    {secondaryBtnText || 'Close'}
-                </button>
-            )}
-        </>
-    </div>
-));
+const ResultPanel = forwardRef<HTMLDivElement, ResultPanelProps>(
+    (
+        {
+            header,
+            className = '',
+            primaryBtnText,
+            secondaryBtnText,
+            onPrimaryBtnClick,
+            onSecondaryBtnClick,
+            iconClass,
+        }: ResultPanelProps,
+        feedAddedRef,
+    ): JSX.Element => (
+        <div
+            className={`modal__body modal-body d-flex align-items-center justify-content-center flex-column secondary-panel ${className}`}
+            ref={feedAddedRef}
+        >
+            <>
+                {iconClass ? (
+                    <i className={`fa result-panel-icon ${iconClass || 'fa-check-circle-o'}`} />
+                ) : (
+                    <SVGWrapper
+                        className="result-panel-icon"
+                        width={58}
+                        height={58}
+                        viewBox="0 0 58 58"
+                    >
+                        {pluginConstants.SVGIcons.check}
+                    </SVGWrapper>
+                )}
+                <h3 className="result-panel-text">{header || 'Add new'}</h3>
+                {onPrimaryBtnClick && (
+                    <button
+                        className="btn btn-primary"
+                        onClick={onPrimaryBtnClick}
+                    >
+                        {primaryBtnText || 'Create new'}
+                    </button>
+                )}
+                {onSecondaryBtnClick && (
+                    <button
+                        className="btn btn-link result-panel-close-btn"
+                        onClick={onSecondaryBtnClick}
+                    >
+                        {secondaryBtnText || 'Close'}
+                    </button>
+                )}
+            </>
+        </div>
+    ),
+);
 
 export default ResultPanel;

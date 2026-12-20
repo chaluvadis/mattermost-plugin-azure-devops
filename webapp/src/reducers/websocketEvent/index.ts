@@ -1,4 +1,4 @@
-import {createSlice, PayloadAction} from '@reduxjs/toolkit';
+import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
 
 const initialState: WebsocketEventState = {
     isConnected: false,
@@ -18,6 +18,6 @@ export const websocketEventSlice = createSlice({
     },
 });
 
-export const {toggleIsConnected, toggleIsSubscriptionDeleted} = websocketEventSlice.actions;
+export const { toggleIsConnected, toggleIsSubscriptionDeleted } = websocketEventSlice.actions;
 
 export default websocketEventSlice.reducer;

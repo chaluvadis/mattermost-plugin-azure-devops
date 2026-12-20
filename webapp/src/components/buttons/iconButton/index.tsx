@@ -1,32 +1,31 @@
-import React from 'react';
-import {Button} from 'react-bootstrap';
-
 import Tooltip from 'components/tooltip';
+import type { MouseEvent, ReactNode } from 'react';
+import { Button } from 'react-bootstrap';
 
-import {onPressingEnterKey} from 'utils';
+import { onPressingEnterKey } from 'utils';
 
 import './styles.scss';
 
 type IconButtonProps = {
-    iconClassName?: string
-    tooltipText: string
-    children?: React.ReactNode
-    extraClass?: string
-    onClick?: (event?: React.MouseEvent<HTMLButtonElement>) => void
-}
+    iconClassName?: string;
+    tooltipText: string;
+    children?: ReactNode;
+    extraClass?: string;
+    onClick?: (event?: MouseEvent<HTMLButtonElement>) => void;
+};
 
-const IconButton = ({tooltipText, iconClassName, children, extraClass = '', onClick}: IconButtonProps) => (
+const IconButton = ({ tooltipText, iconClassName, children, extraClass = '', onClick }: IconButtonProps) => (
     <Tooltip tooltipContent={tooltipText}>
         <Button
-            variant='outline-danger'
+            variant="outline-danger"
             className={`plugin-btn button-wrapper btn-icon ${extraClass}`}
             onClick={onClick}
             aria-label={tooltipText}
-            role='button'
+            role="button"
             tabIndex={0}
             onKeyDown={(event) => onPressingEnterKey(event, () => onClick?.())}
         >
-            {iconClassName && <i className={iconClassName}/>}
+            {iconClassName && <i className={iconClassName} />}
             {children}
         </Button>
     </Tooltip>

@@ -1,4 +1,4 @@
-import React from 'react';
+import type { JSX, ReactNode } from 'react';
 
 type SVGWrapperProps = {
     viewBox?: string;
@@ -6,9 +6,9 @@ type SVGWrapperProps = {
     width?: number;
     fill?: string;
     onHoverFill?: string;
-    children: React.ReactNode;
+    children: ReactNode;
     className?: string;
-}
+};
 
 const SVGWrapper = ({
     children,
@@ -25,7 +25,7 @@ const SVGWrapper = ({
             height={height}
             viewBox={viewBox}
             fill={onHoverFill || fill}
-            xmlns='http://www.w3.org/2000/svg'
+            xmlns="http://www.w3.org/2000/svg"
             className={className}
         >
             {children}

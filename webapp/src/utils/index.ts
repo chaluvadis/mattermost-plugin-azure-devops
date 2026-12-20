@@ -1,10 +1,9 @@
 /**
  * Utils
-*/
+ */
 import Constants from 'pluginConstants';
-
-import {getOrganizationList, getProjectList} from './filterData';
 import getErrorMessage from './errorHandling';
+import { getOrganizationList, getProjectList } from './filterData';
 
 const getBaseUrls = (): { pluginApiBaseUrl: string; mattermostApiBaseUrl: string } => {
     const url = new URL(window.location.href);
@@ -13,7 +12,7 @@ const getBaseUrls = (): { pluginApiBaseUrl: string; mattermostApiBaseUrl: string
     const pluginApiBaseUrl = `${pluginUrl}/api/v1`;
     const mattermostApiBaseUrl = `${baseUrl}/api/v4`;
 
-    return {pluginApiBaseUrl, mattermostApiBaseUrl};
+    return { pluginApiBaseUrl, mattermostApiBaseUrl };
 };
 
 export const getCommandArgs = (command: string) => {
@@ -39,17 +38,20 @@ export const getProjectLinkModalArgs = (str: string): LinkPayload => {
     }
 
     return {
-        organization: decodeURI(data[3]) ?? '',
-        project: decodeURI(data[4]) ?? '',
+        organization: decodeURI(data[3] ?? '') ?? '',
+        project: decodeURI(data[4] ?? '') ?? '',
     };
 };
 
-export const getCreateTaskModalCommandArgs = (arr: Array<string>): CreateTaskCommandArgs => ({
+export const getCreateTaskModalCommandArgs = (arr: string[]): CreateTaskCommandArgs => ({
     title: arr[2] ?? '',
     description: arr[3] ?? '',
 });
 
-export const onPressingEnterKey = (event: React.KeyboardEvent<HTMLSpanElement> | React.KeyboardEvent<SVGSVGElement>, func: () => void) => {
+export const onPressingEnterKey = (
+    event: React.KeyboardEvent<HTMLSpanElement> | React.KeyboardEvent<SVGSVGElement>,
+    func: () => void,
+) => {
     if (event.key !== 'Enter' && event.key !== ' ') {
         return;
     }
@@ -57,7 +59,8 @@ export const onPressingEnterKey = (event: React.KeyboardEvent<HTMLSpanElement> |
     func();
 };
 
-export const sortProjectList = (project1: ProjectDetails, project2: ProjectDetails) => project1.projectName.toLocaleLowerCase().localeCompare(project2.projectName.toLocaleLowerCase());
+export const sortProjectList = (project1: ProjectDetails, project2: ProjectDetails) =>
+    project1.projectName.toLocaleLowerCase().localeCompare(project2.projectName.toLocaleLowerCase());
 
 export const addPathParamsToApiUrl = (url: string, pathParams?: Record<string, string>) => {
     if (!pathParams) {
@@ -66,7 +69,7 @@ export const addPathParamsToApiUrl = (url: string, pathParams?: Record<string, s
 
     let newUrl = url;
     Object.keys(pathParams).forEach((param) => {
-        newUrl = newUrl.replace(`:${param}`, pathParams[param]);
+        newUrl = newUrl.replace(`:${param}`, pathParams[param] ?? '');
     });
     return newUrl;
 };
@@ -80,7 +83,12 @@ export const formLabelValuePair = (labelKey: string, valueKey: string, data: Rec
     return labelValuePair;
 };
 
-export const formLabelValuePairs = (labelKey: string, valueKey: string, data: Record<string, string>[], excludeKeys: string[] = []) => {
+export const formLabelValuePairs = (
+    labelKey: string,
+    valueKey: string,
+    data: Record<string, string>[],
+    excludeKeys: string[] = [],
+) => {
     let labelValuePairs: LabelValuePair[] = [];
     data.forEach((item) => labelValuePairs.push(formLabelValuePair(labelKey, valueKey, item)));
 

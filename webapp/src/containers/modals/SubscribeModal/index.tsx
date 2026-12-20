@@ -1,38 +1,33 @@
-import React, {useEffect, useState} from 'react';
-import {useDispatch, useSelector} from 'react-redux';
-
-import {GlobalState} from 'mattermost-redux/types/store';
-import mm_constants from 'mattermost-redux/constants/general';
-import {Client4} from 'mattermost-redux/client';
-import {Channel} from 'mattermost-redux/types/channels';
-
-import {eventTypeBoards, eventTypePipelines, eventTypeRepos, filterLabelValuePairAll} from 'pluginConstants/common';
-import {boardEventTypeOptions, pipelineEventTypeOptions, repoEventTypeOptions} from 'pluginConstants/form';
 import pluginConstants from 'pluginConstants';
-
-import Modal from 'components/modal';
-import Form from 'components/form';
+import { eventTypeBoards, eventTypePipelines, eventTypeRepos, filterLabelValuePairAll } from 'pluginConstants/common';
+import { boardEventTypeOptions, pipelineEventTypeOptions, repoEventTypeOptions } from 'pluginConstants/form';
 import EmptyState from 'components/emptyState';
+import Form from 'components/form';
+import Modal from 'components/modal';
 import ResultPanel from 'components/resultPanel';
-
 import useApiRequestCompletionState from 'hooks/useApiRequestCompletionState';
-import usePluginApi from 'hooks/usePluginApi';
 import useForm from 'hooks/useForm';
-
-import {setServiceType, toggleShowSubscribeModal} from 'reducers/subscribeModal';
-import {toggleShowLinkModal} from 'reducers/linkModal';
-import {getSubscribeModalState} from 'selectors';
+import usePluginApi from 'hooks/usePluginApi';
+import { Client4 } from 'mattermost-redux/client';
+import mm_constants from 'mattermost-redux/constants/general';
+import type { Channel } from 'mattermost-redux/types/channels';
+import type { GlobalState } from 'mattermost-redux/types/store';
+import { useEffect, useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import { toggleShowLinkModal } from 'reducers/linkModal';
+import { setServiceType, toggleShowSubscribeModal } from 'reducers/subscribeModal';
+import { getSubscribeModalState } from 'selectors';
 
 import Utils from 'utils';
-
-import ReposFilter from './filters/repos';
 import BoardsFilter from './filters/boards';
 import PipelinesFilter from './filters/pipelines';
+import ReposFilter from './filters/repos';
 import './styles.scss';
 
 const SubscribeModal = () => {
-    const {subscriptionModal} = pluginConstants.form;
-    const [subscriptionModalFields, setSubscriptionModalFields] = useState<Record<SubscriptionModalFields, ModalFormFieldConfig>>(subscriptionModal);
+    const { subscriptionModal } = pluginConstants.form;
+    const [subscriptionModalFields, setSubscriptionModalFields] =
+        useState<Record<SubscriptionModalFields, ModalFormFieldConfig>>(subscriptionModal);
 
     // Hooks
     const {
@@ -43,14 +38,10 @@ const SubscribeModal = () => {
         resetFormFields,
         isErrorInFormValidation,
     } = useForm(subscriptionModalFields);
-    const {
-        getApiState,
-        makeApiRequestWithCompletionStatus,
-        state,
-    } = usePluginApi();
-    const {visibility, project, organization, serviceType, projectID} = getSubscribeModalState(state);
-    const {currentTeamId} = useSelector((reduxState: GlobalState) => reduxState.entities.teams);
-    const {currentChannelId} = useSelector((reduxState: GlobalState) => reduxState.entities.channels);
+    const { getApiState, makeApiRequestWithCompletionStatus, state } = usePluginApi();
+    const { visibility, project, organization, serviceType, projectID } = getSubscribeModalState(state);
+    const { currentTeamId } = useSelector((reduxState: GlobalState) => reduxState.entities.teams);
+    const { currentChannelId } = useSelector((reduxState: GlobalState) => reduxState.entities.channels);
     const dispatch = useDispatch();
 
     // State variables
@@ -63,7 +54,7 @@ const SubscribeModal = () => {
 
     // Function to hide the modal and reset all the states.
     const resetModalState = () => {
-        dispatch(toggleShowSubscribeModal({isVisible: false, commandArgs: []}));
+        dispatch(toggleShowSubscribeModal({ isVisible: false, commandArgs: [] }));
         resetFormFields();
         setChannelOptions([]);
         setShowResultPanel(false);
@@ -72,7 +63,7 @@ const SubscribeModal = () => {
 
     // Get organization and project state
     const getOrganizationAndProjectState = () => {
-        const {isLoading, isSuccess, isError, data} = getApiState(
+        const { isLoading, isSuccess, isError, data } = getApiState(
             pluginConstants.pluginApiServiceConfigs.getAllLinkedProjectsList.apiServiceName,
         );
 
@@ -96,22 +87,26 @@ const SubscribeModal = () => {
     // Get option list for each types of dropdown fields
     const getDropDownOptions = (fieldName: SubscriptionModalFields) => {
         switch (fieldName) {
-        case 'organization':
-            return organizationList;
-        case 'project':
-            return projectList.filter(({metaData}) => metaData === formFields.organization);
-        case 'serviceType':
-            return subscriptionModalFields.serviceType.optionsList;
-        case 'eventType':
-            return subscriptionModalFields.eventType.optionsList;
-        case 'channelID':
-            return channelOptions;
-        default:
-            return [];
+            case 'organization':
+                return organizationList;
+            case 'project':
+                return projectList.filter(({ metaData }) => metaData === formFields.organization);
+            case 'serviceType':
+                return subscriptionModalFields.serviceType.optionsList;
+            case 'eventType':
+                return subscriptionModalFields.eventType.optionsList;
+            case 'channelID':
+                return channelOptions;
+            default:
+                return [];
         }
     };
 
-    const setSelectedDropdownOption = (field: SubscriptionModalFields, newValue: string, selectedOption?: Record<string, string>) => {
+    const setSelectedDropdownOption = (
+        field: SubscriptionModalFields,
+        newValue: string,
+        selectedOption?: Record<string, string>,
+    ) => {
         onChangeFormField(field as SubscriptionModalFields, newValue);
 
         if (field === 'project' && selectedOption) {
@@ -122,7 +117,7 @@ const SubscribeModal = () => {
 
     useEffect(() => {
         if (projectList.length === 1) {
-            setSelectedProjectId(projectList[0].projectID);
+            setSelectedProjectId(projectList[0]?.projectID ?? '');
         }
     }, [showResultPanel]);
 
@@ -137,13 +132,13 @@ const SubscribeModal = () => {
 
         setSubscriptionModalFields({
             ...subscriptionModalFields,
-            eventType: {...subscriptionModalFields.eventType, optionsList, isFieldDisabled: !formFields.project},
-            serviceType: {...subscriptionModalFields.serviceType, isFieldDisabled: !formFields.project},
+            eventType: { ...subscriptionModalFields.eventType, optionsList, isFieldDisabled: !formFields.project },
+            serviceType: { ...subscriptionModalFields.serviceType, isFieldDisabled: !formFields.project },
         });
 
         setSpecificFieldValue({
             ...formFields,
-            eventType: optionsList[0].value,
+            eventType: optionsList[0]?.value ?? '',
         });
 
         dispatch(setServiceType(formFields.serviceType ?? ''));
@@ -151,14 +146,14 @@ const SubscribeModal = () => {
 
     // Opens link project modal
     const handleOpenLinkProjectModal = () => {
-        dispatch(toggleShowLinkModal({isVisible: true, commandArgs: []}));
+        dispatch(toggleShowLinkModal({ isVisible: true, commandArgs: [] }));
         resetModalState();
     };
 
     // Opens subscription modal
     const handleSubscriptionModal = () => {
         resetModalState();
-        dispatch(toggleShowSubscribeModal({isVisible: true, commandArgs: []}));
+        dispatch(toggleShowSubscribeModal({ isVisible: true, commandArgs: [] }));
     };
 
     // Return different types of error messages occurred on API call
@@ -188,7 +183,7 @@ const SubscribeModal = () => {
         serviceName: pluginConstants.pluginApiServiceConfigs.createSubscription.apiServiceName,
         handleSuccess: () => {
             setShowResultPanel(true);
-            dispatch(toggleShowSubscribeModal({isVisible: true, commandArgs: [], isActionDone: true}));
+            dispatch(toggleShowSubscribeModal({ isVisible: true, commandArgs: [], isActionDone: true }));
         },
         payload: formFields as APIRequestPayload,
     });
@@ -212,7 +207,7 @@ const SubscribeModal = () => {
     useEffect(() => {
         setSpecificFieldValue({
             ...formFields,
-            ...{serviceType},
+            ...{ serviceType },
         });
     }, [serviceType]);
 
@@ -228,10 +223,17 @@ const SubscribeModal = () => {
                             isCurrentChannelIdPresentInChannelList = true;
                         }
 
-                        publicAndPrivateChannelList.push(({
-                            label: <span><i className={`icon ${channel.type === mm_constants.PRIVATE_CHANNEL ? 'icon-lock-outline' : 'icon-globe'} azd-dropdown-option-icon`}/>{channel.display_name}</span>,
+                        publicAndPrivateChannelList.push({
+                            label: (
+                                <span>
+                                    <i
+                                        className={`icon ${channel.type === mm_constants.PRIVATE_CHANNEL ? 'icon-lock-outline' : 'icon-globe'} azd-dropdown-option-icon`}
+                                    />
+                                    {channel.display_name}
+                                </span>
+                            ),
                             value: channel.id,
-                        }));
+                        });
                     }
                 });
             }
@@ -248,13 +250,13 @@ const SubscribeModal = () => {
             };
 
             if (!organization && organizationList.length === 1) {
-                autoSelectedValues.organization = organizationList[0].value;
+                autoSelectedValues.organization = organizationList[0]?.value ?? '';
             }
             if (!project && projectList.length === 1) {
-                autoSelectedValues.project = projectList[0].value;
+                autoSelectedValues.project = projectList[0]?.value ?? '';
             }
             if (channelOptions.length === 1) {
-                autoSelectedValues.channelID = channelOptions[0].value;
+                autoSelectedValues.channelID = channelOptions[0]?.value ?? '';
             }
 
             if (autoSelectedValues.organization || autoSelectedValues.project || autoSelectedValues.channelID) {
@@ -264,10 +266,7 @@ const SubscribeModal = () => {
                 });
             }
         }
-    }, [
-        isOrganizationAndProjectListLoading,
-        showResultPanel,
-    ]);
+    }, [isOrganizationAndProjectListLoading, showResultPanel]);
 
     const handleSetSubscriptionFilter: HandleSetSubscriptionFilter = (
         filterID: FormFieldNames,
@@ -282,7 +281,8 @@ const SubscribeModal = () => {
         if (filterDisplayName && filterDisplayNameNewValue) {
             modifiedFields = {
                 ...modifiedFields,
-                [filterDisplayName]: filterDisplayNameNewValue === filterLabelValuePairAll.value ? '' : filterDisplayNameNewValue,
+                [filterDisplayName]:
+                    filterDisplayNameNewValue === filterLabelValuePairAll.value ? '' : filterDisplayNameNewValue,
             };
         }
 
@@ -304,14 +304,20 @@ const SubscribeModal = () => {
         if (filterID === 'runStageStateId') {
             modifiedFields = {
                 ...modifiedFields,
-                runStageResultId: (filterIDNewValue !== filterLabelValuePairAll.value && filterIDNewValue !== 'Completed') ? '' : formFields.runStageResultId,
+                runStageResultId:
+                    filterIDNewValue !== filterLabelValuePairAll.value && filterIDNewValue !== 'Completed'
+                        ? ''
+                        : formFields.runStageResultId,
             };
         }
 
         if (filterID === 'runStateId') {
             modifiedFields = {
                 ...modifiedFields,
-                runResultId: (filterIDNewValue !== filterLabelValuePairAll.value && filterIDNewValue !== 'Completed') ? '' : formFields.runResultId,
+                runResultId:
+                    filterIDNewValue !== filterLabelValuePairAll.value && filterIDNewValue !== 'Completed'
+                        ? ''
+                        : formFields.runResultId,
             };
         }
 
@@ -321,17 +327,24 @@ const SubscribeModal = () => {
         });
     };
 
-    const {isLoading: isCreateSubscriptionLoading, isError, error} = getApiState(pluginConstants.pluginApiServiceConfigs.createSubscription.apiServiceName, formFields as APIRequestPayload);
+    const {
+        isLoading: isCreateSubscriptionLoading,
+        isError,
+        error,
+    } = getApiState(
+        pluginConstants.pluginApiServiceConfigs.createSubscription.apiServiceName,
+        formFields as APIRequestPayload,
+    );
     const isAnyProjectLinked = Boolean(organizationList.length && projectList.length);
     const isLoading = isChannelListLoading || isOrganizationAndProjectListLoading || isCreateSubscriptionLoading;
 
     return (
         <Modal
             show={visibility}
-            title='Add New Subscription'
+            title="Add New Subscription"
             onHide={resetModalState}
             onConfirm={isAnyProjectLinked ? onConfirm : null}
-            confirmBtnText='Add New Subscription'
+            confirmBtnText="Add New Subscription"
             confirmDisabled={isLoading}
             cancelDisabled={isLoading}
             loading={isLoading}
@@ -339,104 +352,125 @@ const SubscribeModal = () => {
             error={showApiErrorMessages(isError, error as ApiErrorResponse) || showApiErrorMessages(isFiltersError)}
         >
             <>
-                {
-                    !showResultPanel && (
-                        isAnyProjectLinked ? (
-                            <>
-                                {
-                                    Object.keys(subscriptionModalFields).map((field) => (
-                                        <Form
-                                            key={subscriptionModalFields[field as SubscriptionModalFields].label}
-                                            fieldConfig={subscriptionModalFields[field as SubscriptionModalFields]}
-                                            value={formFields[field as SubscriptionModalFields] ?? ''}
-                                            optionsList={getDropDownOptions(field as SubscriptionModalFields)}
-                                            onChange={(newValue, _, selectedOption) => setSelectedDropdownOption(field as SubscriptionModalFields, newValue, selectedOption)}
-                                            error={errorState[field as SubscriptionModalFields]}
-                                            isDisabled={isLoading}
-                                        />
-                                    ))
-                                }
-                                {
-                                    formFields.serviceType === pluginConstants.common.boards && formFields.eventType && Object.keys(eventTypeBoards).includes(formFields.eventType) && (
-                                        <BoardsFilter
-                                            isModalOpen={visibility}
-                                            organization={formFields.organization as string}
-                                            projectId={selectedProjectId || projectID as string}
-                                            eventType={formFields.eventType || ''}
-                                            handleSetFilter={handleSetSubscriptionFilter}
-                                            setIsFiltersError={setIsFiltersError}
-                                            selectedAreaPath={formFields.areaPath || filterLabelValuePairAll.value}
-                                        />
-                                    )
-                                }
-                                {
-                                    formFields.serviceType === pluginConstants.common.repos && formFields.eventType && Object.keys(eventTypeRepos).includes(formFields.eventType) && (
-                                        <ReposFilter
-                                            isModalOpen={visibility}
-                                            organization={formFields.organization as string}
-                                            projectId={selectedProjectId || projectID as string}
-                                            eventType={formFields.eventType || ''}
-                                            handleSetFilter={handleSetSubscriptionFilter}
-                                            selectedRepo={formFields.repository || filterLabelValuePairAll.value}
-                                            selectedTargetBranch={formFields.targetBranch || filterLabelValuePairAll.value}
-                                            selectedPullRequestCreatedBy={formFields.pullRequestCreatedBy || filterLabelValuePairAll.value}
-                                            selectedPullRequestReviewersContains={formFields.pullRequestReviewersContains || filterLabelValuePairAll.value}
-                                            selectedPushedBy={formFields.pushedBy || filterLabelValuePairAll.value}
-                                            selectedMergeResult={formFields.mergeResult || filterLabelValuePairAll.value}
-                                            selectedNotificationType={formFields.notificationType || filterLabelValuePairAll.value}
-                                            setIsFiltersError={setIsFiltersError}
-                                        />
-                                    )
-                                }
-                                {
-                                    formFields.serviceType === pluginConstants.common.pipelines && formFields.eventType && Object.keys(eventTypePipelines).includes(formFields.eventType) && (
-                                        <PipelinesFilter
-                                            isModalOpen={visibility}
-                                            organization={formFields.organization as string}
-                                            projectId={selectedProjectId || projectID as string}
-                                            eventType={formFields.eventType || ''}
-                                            handleSetFilter={handleSetSubscriptionFilter}
-                                            setIsFiltersError={setIsFiltersError}
-                                            selectedBuildPipeline={formFields.buildPipeline || filterLabelValuePairAll.value}
-                                            selectedBuildStatus={formFields.buildStatus || filterLabelValuePairAll.value}
-                                            selectedReleasePipeline={formFields.releasePipeline || filterLabelValuePairAll.value}
-                                            selectedStageName={formFields.stageName || filterLabelValuePairAll.value}
-                                            selectedApprovalType={formFields.approvalType || filterLabelValuePairAll.value}
-                                            selectedApprovalStatus={formFields.approvalStatus || filterLabelValuePairAll.value}
-                                            selectedReleaseStatus={formFields.releaseStatus || filterLabelValuePairAll.value}
-                                            selectedRunPipeline={formFields.runPipeline || filterLabelValuePairAll.value}
-                                            selectedRunStage={formFields.runStage || filterLabelValuePairAll.value}
-                                            selectedRunEnvironment={formFields.runEnvironment || filterLabelValuePairAll.value}
-                                            selectedRunStageId={formFields.runStageId || filterLabelValuePairAll.value}
-                                            selectedRunStageStateId={formFields.runStageStateId || filterLabelValuePairAll.value}
-                                            selectedRunStageResultId={formFields.runStageResultId || filterLabelValuePairAll.value}
-                                            selectedRunStateId={formFields.runStateId || filterLabelValuePairAll.value}
-                                            selectedRunResultId={formFields.runResultId || filterLabelValuePairAll.value}
-                                        />
-                                    )
-                                }
-                            </>
-                        ) :
-                            !isLoading && (
-                                <EmptyState
-                                    title='No Project Linked'
-                                    subTitle={{text: 'You can link a project by clicking the below button.'}}
-                                    buttonText='Link new project'
-                                    buttonAction={handleOpenLinkProjectModal}
+                {!showResultPanel &&
+                    (isAnyProjectLinked ? (
+                        <>
+                            {Object.keys(subscriptionModalFields).map((field) => (
+                                <Form
+                                    key={subscriptionModalFields[field as SubscriptionModalFields].label}
+                                    fieldConfig={subscriptionModalFields[field as SubscriptionModalFields]}
+                                    value={formFields[field as SubscriptionModalFields] ?? ''}
+                                    optionsList={getDropDownOptions(field as SubscriptionModalFields)}
+                                    onChange={(newValue, _, selectedOption) =>
+                                        setSelectedDropdownOption(
+                                            field as SubscriptionModalFields,
+                                            newValue,
+                                            selectedOption,
+                                        )
+                                    }
+                                    error={errorState[field as SubscriptionModalFields]}
+                                    isDisabled={isLoading}
                                 />
-                            )
-                    )
-                }
-                {
-                    showResultPanel && (
-                        <ResultPanel
-                            header='Subscription created successfully.'
-                            primaryBtnText='Add New Subscription'
-                            secondaryBtnText='Close'
-                            onPrimaryBtnClick={handleSubscriptionModal}
-                            onSecondaryBtnClick={resetModalState}
-                        />)
-                }
+                            ))}
+                            {formFields.serviceType === pluginConstants.common.boards &&
+                                formFields.eventType &&
+                                Object.keys(eventTypeBoards).includes(formFields.eventType) && (
+                                    <BoardsFilter
+                                        isModalOpen={visibility}
+                                        organization={formFields.organization as string}
+                                        projectId={selectedProjectId || (projectID as string)}
+                                        eventType={formFields.eventType || ''}
+                                        handleSetFilter={handleSetSubscriptionFilter}
+                                        setIsFiltersError={setIsFiltersError}
+                                        selectedAreaPath={formFields.areaPath || filterLabelValuePairAll.value}
+                                    />
+                                )}
+                            {formFields.serviceType === pluginConstants.common.repos &&
+                                formFields.eventType &&
+                                Object.keys(eventTypeRepos).includes(formFields.eventType) && (
+                                    <ReposFilter
+                                        isModalOpen={visibility}
+                                        organization={formFields.organization as string}
+                                        projectId={selectedProjectId || (projectID as string)}
+                                        eventType={formFields.eventType || ''}
+                                        handleSetFilter={handleSetSubscriptionFilter}
+                                        selectedRepo={formFields.repository || filterLabelValuePairAll.value}
+                                        selectedTargetBranch={formFields.targetBranch || filterLabelValuePairAll.value}
+                                        selectedPullRequestCreatedBy={
+                                            formFields.pullRequestCreatedBy || filterLabelValuePairAll.value
+                                        }
+                                        selectedPullRequestReviewersContains={
+                                            formFields.pullRequestReviewersContains || filterLabelValuePairAll.value
+                                        }
+                                        selectedPushedBy={formFields.pushedBy || filterLabelValuePairAll.value}
+                                        selectedMergeResult={formFields.mergeResult || filterLabelValuePairAll.value}
+                                        selectedNotificationType={
+                                            formFields.notificationType || filterLabelValuePairAll.value
+                                        }
+                                        setIsFiltersError={setIsFiltersError}
+                                    />
+                                )}
+                            {formFields.serviceType === pluginConstants.common.pipelines &&
+                                formFields.eventType &&
+                                Object.keys(eventTypePipelines).includes(formFields.eventType) && (
+                                    <PipelinesFilter
+                                        isModalOpen={visibility}
+                                        organization={formFields.organization as string}
+                                        projectId={selectedProjectId || (projectID as string)}
+                                        eventType={formFields.eventType || ''}
+                                        handleSetFilter={handleSetSubscriptionFilter}
+                                        setIsFiltersError={setIsFiltersError}
+                                        selectedBuildPipeline={
+                                            formFields.buildPipeline || filterLabelValuePairAll.value
+                                        }
+                                        selectedBuildStatus={formFields.buildStatus || filterLabelValuePairAll.value}
+                                        selectedReleasePipeline={
+                                            formFields.releasePipeline || filterLabelValuePairAll.value
+                                        }
+                                        selectedStageName={formFields.stageName || filterLabelValuePairAll.value}
+                                        selectedApprovalType={formFields.approvalType || filterLabelValuePairAll.value}
+                                        selectedApprovalStatus={
+                                            formFields.approvalStatus || filterLabelValuePairAll.value
+                                        }
+                                        selectedReleaseStatus={
+                                            formFields.releaseStatus || filterLabelValuePairAll.value
+                                        }
+                                        selectedRunPipeline={formFields.runPipeline || filterLabelValuePairAll.value}
+                                        selectedRunStage={formFields.runStage || filterLabelValuePairAll.value}
+                                        selectedRunEnvironment={
+                                            formFields.runEnvironment || filterLabelValuePairAll.value
+                                        }
+                                        selectedRunStageId={formFields.runStageId || filterLabelValuePairAll.value}
+                                        selectedRunStageStateId={
+                                            formFields.runStageStateId || filterLabelValuePairAll.value
+                                        }
+                                        selectedRunStageResultId={
+                                            formFields.runStageResultId || filterLabelValuePairAll.value
+                                        }
+                                        selectedRunStateId={formFields.runStateId || filterLabelValuePairAll.value}
+                                        selectedRunResultId={formFields.runResultId || filterLabelValuePairAll.value}
+                                    />
+                                )}
+                        </>
+                    ) : (
+                        !isLoading && (
+                            <EmptyState
+                                title="No Project Linked"
+                                subTitle={{ text: 'You can link a project by clicking the below button.' }}
+                                buttonText="Link new project"
+                                buttonAction={handleOpenLinkProjectModal}
+                            />
+                        )
+                    ))}
+                {showResultPanel && (
+                    <ResultPanel
+                        header="Subscription created successfully."
+                        primaryBtnText="Add New Subscription"
+                        secondaryBtnText="Close"
+                        onPrimaryBtnClick={handleSubscriptionModal}
+                        onSecondaryBtnClick={resetModalState}
+                    />
+                )}
             </>
         </Modal>
     );

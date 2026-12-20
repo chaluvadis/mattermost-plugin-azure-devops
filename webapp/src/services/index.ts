@@ -1,5 +1,3 @@
-import {azureDevOpsPluginApi} from './pluginApi';
+import { azureDevOpsPluginApi } from './pluginApi';
 
-export {
-    azureDevOpsPluginApi,
-};
+export { azureDevOpsPluginApi };

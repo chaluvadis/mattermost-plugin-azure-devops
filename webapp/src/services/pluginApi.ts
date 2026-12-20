@@ -1,8 +1,6 @@
-import {createApi, fetchBaseQuery} from '@reduxjs/toolkit/query/react';
-
-import Cookies from 'js-cookie';
-
 import Constants from 'pluginConstants';
+import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react';
+import Cookies from 'js-cookie';
 import Utils from 'utils';
 
 // Service to make plugin API requests
@@ -25,14 +23,20 @@ export const azureDevOpsPluginApi = createApi({
                 body: payload,
             }),
         }),
-        [Constants.pluginApiServiceConfigs.createLink.apiServiceName]: builder.query<CreateLinkResponse, APIRequestPayload>({
+        [Constants.pluginApiServiceConfigs.createLink.apiServiceName]: builder.query<
+            CreateLinkResponse,
+            APIRequestPayload
+        >({
             query: (payload) => ({
                 url: Constants.pluginApiServiceConfigs.createLink.path,
                 method: Constants.pluginApiServiceConfigs.createLink.method,
                 body: payload,
             }),
         }),
-        [Constants.pluginApiServiceConfigs.getAllLinkedProjectsList.apiServiceName]: builder.query<ProjectDetails[], void>({
+        [Constants.pluginApiServiceConfigs.getAllLinkedProjectsList.apiServiceName]: builder.query<
+            ProjectDetails[],
+            void
+        >({
             query: () => ({
                 url: Constants.pluginApiServiceConfigs.getAllLinkedProjectsList.path,
                 method: Constants.pluginApiServiceConfigs.getAllLinkedProjectsList.method,
@@ -58,11 +62,14 @@ export const azureDevOpsPluginApi = createApi({
                 body: payload,
             }),
         }),
-        [Constants.pluginApiServiceConfigs.getSubscriptionList.apiServiceName]: builder.query<SubscriptionDetails[], FetchSubscriptionList>({
+        [Constants.pluginApiServiceConfigs.getSubscriptionList.apiServiceName]: builder.query<
+            SubscriptionDetails[],
+            FetchSubscriptionList
+        >({
             query: (params) => ({
                 url: `${Constants.pluginApiServiceConfigs.getSubscriptionList.path}/${params.team_id}/${params.organization}/${params.project}`,
                 method: Constants.pluginApiServiceConfigs.getSubscriptionList.method,
-                params: {...params},
+                params: { ...params },
             }),
         }),
         [Constants.pluginApiServiceConfigs.deleteSubscription.apiServiceName]: builder.query<void, APIRequestPayload>({
@@ -72,14 +79,20 @@ export const azureDevOpsPluginApi = createApi({
                 body: payload,
             }),
         }),
-        [Constants.pluginApiServiceConfigs.getSubscriptionFilters.apiServiceName]: builder.query<GetSubscriptionFiltersResponse, GetSubscriptionFiltersRequest>({
+        [Constants.pluginApiServiceConfigs.getSubscriptionFilters.apiServiceName]: builder.query<
+            GetSubscriptionFiltersResponse,
+            GetSubscriptionFiltersRequest
+        >({
             query: (payload) => ({
                 url: Constants.pluginApiServiceConfigs.getSubscriptionFilters.path,
                 method: Constants.pluginApiServiceConfigs.getSubscriptionFilters.method,
                 body: payload,
             }),
         }),
-        [Constants.pluginApiServiceConfigs.connectPat.apiServiceName]: builder.query<void, {personalAccessToken: string}>({
+        [Constants.pluginApiServiceConfigs.connectPat.apiServiceName]: builder.query<
+            void,
+            { personalAccessToken: string }
+        >({
             query: (payload) => ({
                 url: Constants.pluginApiServiceConfigs.connectPat.path,
                 method: Constants.pluginApiServiceConfigs.connectPat.method,

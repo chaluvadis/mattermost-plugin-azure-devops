@@ -1,7 +1,6 @@
-import React from 'react';
-
 // Hook
 import usePluginReduxSyncState from 'hooks/usePluginReduxSyncState';
+import type { JSX } from 'react';
 
 // Global styles
 import 'styles/main.scss';

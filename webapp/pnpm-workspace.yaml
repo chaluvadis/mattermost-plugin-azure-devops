@@ -5,3 +5,10 @@ allowBuilds:
   "react-bootstrap@https://codeload.github.com/mattermost/react-bootstrap/tar.gz/c6957962364e0818a51bbfd13e89919903b422d6": true
   "react-window@https://codeload.github.com/mattermost/react-window/tar.gz/4c694b7633a2527a42c4952235719fefa3accb80": true
   "redux-offline@https://codeload.github.com/enahum/redux-offline/tar.gz/885024de96b6ec73650c340c8928066585c413df": true
+  "@reduxjs/toolkit@2.9.2": true
+  "@parcel/watcher": true
+  core-js: true
+  mattermost-webapp@https://codeload.github.com/mattermost/mattermost-webapp/tar.gz/149cb00b8282fbf3c31a82ed31b1be4d0b660883: false
+  styled-components: true
+minimumReleaseAgeExclude:
+  - react-redux@9.3.2

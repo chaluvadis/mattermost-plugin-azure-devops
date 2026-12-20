@@ -1,15 +1,16 @@
-name: ci
+name: CI
 
 on:
-  pull_request:
   push:
-    branches:
-      - master
-      - main
+    branches: [main]
+    tags: [v*]
+  pull_request:
+    branches: [main]
 
 jobs:
   build-and-test:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -20,26 +21,39 @@ jobs:
           go-version: "1.27.5"
           cache: true
 
-      - name: Set up Node.js
+      - name: Set up Node
         uses: actions/setup-node@v4
         with:
           node-version: "26"
           cache: "pnpm"
           cache-dependency-path: webapp/pnpm-lock.yaml
 
-      - name: Set up pnpm
-        run: |
-          npm install -g pnpm@12.3
-          pnpm --version
+      - name: Install pnpm
+        run: npm install -g pnpm@12.30.1
 
       - name: Install Go dependencies
         run: |
           go mod download
           cd build && go mod download
 
-      - name: Install pnpm dependencies
+      - name: Install webapp dependencies
         working-directory: webapp
         run: pnpm install --ignore-scripts
+
+      - name: Run Go lint
+        run: go vet ./...
+
+      - name: Run webapp lint
+        working-directory: webapp
+        run: pnpm run lint
+
+      - name: Run webapp format check
+        working-directory: webapp
+        run: pnpm run format
+
+      - name: Run webapp type check
+        working-directory: webapp
+        run: pnpm run check-types
 
       - name: Run Go tests
         run: go test -v ./server/...
@@ -48,15 +62,12 @@ jobs:
         working-directory: webapp
         run: pnpm run test-ci
 
-      - name: Run lint and type checks
-        run: make check-style
-
       - name: Build plugin bundle
         run: make dist
 
-      - name: Upload plugin bundle artifact
+      - name: Upload plugin artifact
         uses: actions/upload-artifact@v4
         with:
           name: mattermost-plugin-azure-devops-bundle
           path: dist/*.tar.gz
-          retention-days: 7
+          retention-days: 30

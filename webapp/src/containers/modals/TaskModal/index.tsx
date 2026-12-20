@@ -1,26 +1,26 @@
-import React, {useCallback, useEffect, useMemo, useState} from 'react';
-import {useDispatch} from 'react-redux';
-
-import Modal from 'components/modal';
+import pluginConstants from 'pluginConstants';
+import {
+    boardEventTypeOptions,
+    subscriptionFiltersForBoards,
+    subscriptionFiltersNameForBoards,
+} from 'pluginConstants/form';
+import Dropdown from 'components/dropdown';
 import EmptyState from 'components/emptyState';
 import Form from 'components/form';
-import Dropdown from 'components/dropdown';
-
-import usePluginApi from 'hooks/usePluginApi';
-import useForm from 'hooks/useForm';
+import Modal from 'components/modal';
 import useApiRequestCompletionState from 'hooks/useApiRequestCompletionState';
+import useForm from 'hooks/useForm';
+import usePluginApi from 'hooks/usePluginApi';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useDispatch } from 'react-redux';
+import { toggleShowLinkModal } from 'reducers/linkModal';
+import { toggleShowTaskModal } from 'reducers/taskModal';
+import { getCreateTaskModalState } from 'selectors';
 
-import {toggleShowTaskModal} from 'reducers/taskModal';
-import {toggleShowLinkModal} from 'reducers/linkModal';
-import {getCreateTaskModalState} from 'selectors';
-
-import pluginConstants from 'pluginConstants';
-import {boardEventTypeOptions, subscriptionFiltersForBoards, subscriptionFiltersNameForBoards} from 'pluginConstants/form';
-
-import Utils, {formLabelValuePairs} from 'utils';
+import Utils, { formLabelValuePairs } from 'utils';
 
 const TaskModal = () => {
-    const {createTaskModal: createTaskModalFields} = pluginConstants.form;
+    const { createTaskModal: createTaskModalFields } = pluginConstants.form;
 
     // Hooks
     const {
@@ -31,28 +31,28 @@ const TaskModal = () => {
         resetFormFields,
         isErrorInFormValidation,
     } = useForm(createTaskModalFields);
-    const {getApiState, makeApiRequestWithCompletionStatus, state} = usePluginApi();
+    const { getApiState, makeApiRequestWithCompletionStatus, state } = usePluginApi();
     const dispatch = useDispatch();
 
     // State variables
-    const {visibility, commandArgs} = getCreateTaskModalState(state);
+    const { visibility, commandArgs } = getCreateTaskModalState(state);
     const [selectedProjectId, setSelectedProjectId] = useState<string>('');
 
     // Function to hide the modal and reset all the states
     const resetModalState = () => {
-        dispatch(toggleShowTaskModal({isVisible: false, commandArgs: []}));
+        dispatch(toggleShowTaskModal({ isVisible: false, commandArgs: [] }));
         resetFormFields();
     };
 
     // Opens link project modal
     const handleOpenLinkProjectModal = () => {
-        dispatch(toggleShowLinkModal({isVisible: true, commandArgs: []}));
+        dispatch(toggleShowLinkModal({ isVisible: true, commandArgs: [] }));
         resetModalState();
     };
 
     // Get organization and project state
     const getOrganizationAndProjectState = () => {
-        const {isLoading, isSuccess, isError, data} = getApiState(
+        const { isLoading, isSuccess, isError, data } = getApiState(
             pluginConstants.pluginApiServiceConfigs.getAllLinkedProjectsList.apiServiceName,
         );
 
@@ -65,12 +65,15 @@ const TaskModal = () => {
         };
     };
 
-    const getAreaPathValuesRequest = useMemo<GetSubscriptionFiltersRequest>(() => ({
-        organization: formFields.organization as string,
-        projectId: selectedProjectId,
-        filters: subscriptionFiltersForBoards,
-        eventType: boardEventTypeOptions[0].value, // We need an eventType field for this API. Since we do not have one in the create task modal so, we are hardcoding it.
-    }), [formFields.organization, formFields.project, subscriptionFiltersForBoards, selectedProjectId]);
+    const getAreaPathValuesRequest = useMemo<GetSubscriptionFiltersRequest>(
+        () => ({
+            organization: formFields.organization as string,
+            projectId: selectedProjectId,
+            filters: subscriptionFiltersForBoards,
+            eventType: boardEventTypeOptions[0]?.value ?? '', // We need an eventType field for this API. Since we do not have one in the create task modal so, we are hardcoding it.
+        }),
+        [formFields.organization, formFields.project, subscriptionFiltersForBoards, selectedProjectId],
+    );
 
     useEffect(() => {
         if (visibility && getAreaPathValuesRequest.organization && getAreaPathValuesRequest.projectId) {
@@ -81,14 +84,32 @@ const TaskModal = () => {
         }
     }, [visibility, getAreaPathValuesRequest]);
 
-    const {data: areaPathData, isLoading: isAreaPathLoading, isError: isAreaPathError, isSuccess: isAreaPathSuccess} = getApiState(
+    const {
+        data: areaPathData,
+        isLoading: isAreaPathLoading,
+        isError: isAreaPathError,
+        isSuccess: isAreaPathSuccess,
+    } = getApiState(
         pluginConstants.pluginApiServiceConfigs.getSubscriptionFilters.apiServiceName,
         getAreaPathValuesRequest as APIRequestPayload,
     );
 
-    const areaPathList = areaPathData as GetSubscriptionFiltersResponse || [];
+    const areaPathList = (areaPathData as GetSubscriptionFiltersResponse) ?? [];
 
-    const getAreaPathOptions = useCallback(() => (isAreaPathSuccess ? ([...formLabelValuePairs('displayValue', 'value', areaPathList[subscriptionFiltersNameForBoards.areaPath], ['[Any]'])]) : []), [areaPathList]);
+    const getAreaPathOptions = useCallback(
+        () =>
+            isAreaPathSuccess
+                ? [
+                      ...formLabelValuePairs(
+                          'displayValue',
+                          'value',
+                          areaPathList[subscriptionFiltersNameForBoards.areaPath] ?? [],
+                          ['[Any]'],
+                      ),
+                  ]
+                : [],
+        [areaPathList],
+    );
 
     const handleSetAreaPathField = (newValue: string) =>
         setSpecificFieldValue({
@@ -96,7 +117,11 @@ const TaskModal = () => {
             areaPath: newValue,
         });
 
-    const setSelectedDropdownOption = (field: CreateTaskModalFields, newValue: string, selectedOption?: Record<string, string>) => {
+    const setSelectedDropdownOption = (
+        field: CreateTaskModalFields,
+        newValue: string,
+        selectedOption?: Record<string, string>,
+    ) => {
         onChangeFormField(field as CreateTaskModalFields, newValue);
         if (field === 'project' && selectedOption) {
             setSelectedProjectId((selectedOption as ProjectListLabelValuePair).projectID);
@@ -114,14 +139,14 @@ const TaskModal = () => {
     // Get option list for each types of dropdown fields
     const getDropDownOptions = (fieldName: CreateTaskModalFields) => {
         switch (fieldName) {
-        case 'organization':
-            return organizationList;
-        case 'project':
-            return projectList.filter((project) => project.metaData === formFields.organization);
-        case 'type':
-            return createTaskModalFields.type.optionsList;
-        default:
-            return [];
+            case 'organization':
+                return organizationList;
+            case 'project':
+                return projectList.filter((project) => project.metaData === formFields.organization);
+            case 'type':
+                return createTaskModalFields.type.optionsList;
+            default:
+                return [];
         }
     };
 
@@ -177,11 +202,11 @@ const TaskModal = () => {
             };
 
             if (organizationList.length === 1) {
-                autoSelectedValues.organization = organizationList[0].value;
+                autoSelectedValues.organization = organizationList[0]?.value ?? '';
             }
             if (projectList.length === 1) {
-                autoSelectedValues.project = projectList[0].value;
-                setSelectedProjectId(projectList[0].projectID);
+                autoSelectedValues.project = projectList[0]?.value ?? '';
+                setSelectedProjectId(projectList[0]?.projectID ?? '');
             }
 
             if (autoSelectedValues.organization || autoSelectedValues.project) {
@@ -204,57 +229,61 @@ const TaskModal = () => {
         }
     }, [visibility]);
 
-    const {isLoading: isCreateTaskLoading, isError, error} = getApiState(pluginConstants.pluginApiServiceConfigs.createTask.apiServiceName, getApiPayload());
+    const {
+        isLoading: isCreateTaskLoading,
+        isError,
+        error,
+    } = getApiState(pluginConstants.pluginApiServiceConfigs.createTask.apiServiceName, getApiPayload());
     const isAnyProjectLinked = Boolean(organizationList.length && projectList.length);
     const isLoading = isOrganizationAndProjectListLoading || isCreateTaskLoading || isAreaPathLoading;
 
     return (
         <Modal
             show={visibility}
-            title='Create New Work Item'
+            title="Create New Work Item"
             onHide={resetModalState}
             onConfirm={isAnyProjectLinked ? onConfirm : null}
-            confirmBtnText='Create New Work Item'
+            confirmBtnText="Create New Work Item"
             loading={isLoading}
             confirmDisabled={isLoading}
             error={showApiErrorMessages(isError, error as ApiErrorResponse)}
         >
             <>
-                {
-                    isAnyProjectLinked ? (
-                        <>
-                            {
-                                Object.keys(createTaskModalFields).map((field) => (
-                                    <Form
-                                        key={createTaskModalFields[field as CreateTaskModalFields].label}
-                                        fieldConfig={createTaskModalFields[field as CreateTaskModalFields]}
-                                        value={formFields[field as CreateTaskModalFields] ?? ''}
-                                        optionsList={getDropDownOptions(field as CreateTaskModalFields)}
-                                        onChange={(newValue, _, selectedOption) => setSelectedDropdownOption(field as CreateTaskModalFields, newValue, selectedOption)}
-                                        error={errorState[field as CreateTaskModalFields]}
-                                        isDisabled={isLoading}
-                                    />
-                                ))
-                            }
-                            <Dropdown
-                                placeholder='Area Path'
-                                value={formFields.areaPath as string}
-                                onChange={handleSetAreaPathField}
-                                options={getAreaPathOptions()}
-                                error={isAreaPathError}
-                                loadingOptions={isAreaPathLoading}
-                                disabled={!formFields.project || isLoading}
+                {isAnyProjectLinked ? (
+                    <>
+                        {Object.keys(createTaskModalFields).map((field) => (
+                            <Form
+                                key={createTaskModalFields[field as CreateTaskModalFields].label}
+                                fieldConfig={createTaskModalFields[field as CreateTaskModalFields]}
+                                value={formFields[field as CreateTaskModalFields] ?? ''}
+                                optionsList={getDropDownOptions(field as CreateTaskModalFields)}
+                                onChange={(newValue, _, selectedOption) =>
+                                    setSelectedDropdownOption(field as CreateTaskModalFields, newValue, selectedOption)
+                                }
+                                error={errorState[field as CreateTaskModalFields]}
+                                isDisabled={isLoading}
                             />
-                        </>
-                    ) : !isLoading && (
+                        ))}
+                        <Dropdown
+                            placeholder="Area Path"
+                            value={formFields.areaPath as string}
+                            onChange={handleSetAreaPathField}
+                            options={getAreaPathOptions()}
+                            error={isAreaPathError}
+                            loadingOptions={isAreaPathLoading}
+                            disabled={!formFields.project || isLoading}
+                        />
+                    </>
+                ) : (
+                    !isLoading && (
                         <EmptyState
-                            title='No Project Linked'
-                            subTitle={{text: 'You can link a project by clicking the below button.'}}
-                            buttonText='Link New Project'
+                            title="No Project Linked"
+                            subTitle={{ text: 'You can link a project by clicking the below button.' }}
+                            buttonText="Link New Project"
                             buttonAction={handleOpenLinkProjectModal}
                         />
                     )
-                }
+                )}
             </>
         </Modal>
     );

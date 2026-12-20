@@ -1,10 +1,8 @@
-const exec = require('child_process').exec;
-
 const path = require('path');
 
 const PLUGIN_ID = require('../plugin.json').id;
 
-const NPM_TARGET = process.env.npm_lifecycle_event; //eslint-disable-line no-process-env
+const NPM_TARGET = process.env.npm_lifecycle_event;
 let mode = 'production';
 let devtool = '';
 if (NPM_TARGET === 'debug' || NPM_TARGET === 'debug:watch') {
@@ -17,11 +15,10 @@ if (NPM_TARGET === 'build:watch' || NPM_TARGET === 'debug:watch') {
     plugins.push({
         apply: (compiler) => {
             compiler.hooks.watchRun.tap('WatchStartPlugin', () => {
-                // eslint-disable-next-line no-console
                 console.log('Change detected. Rebuilding webapp.');
             });
             compiler.hooks.afterEmit.tap('AfterEmitPlugin', () => {
-                exec('cd .. && make deploy-from-watch', (err, stdout, stderr) => {
+                require('child_process').exec('cd .. && make deploy-from-watch', (err, stdout, stderr) => {
                     if (stdout) {
                         process.stdout.write(stdout);
                     }
@@ -35,16 +32,13 @@ if (NPM_TARGET === 'build:watch' || NPM_TARGET === 'debug:watch') {
 }
 
 module.exports = {
-    entry: [
-        './src/index.tsx',
-    ],
+    entry: ['./src/index.tsx'],
     resolve: {
-        modules: [
-            'src',
-            'node_modules',
-            path.resolve(__dirname),
-        ],
+        modules: ['src', 'node_modules', path.resolve(__dirname)],
         extensions: ['*', '.js', '.jsx', '.ts', '.tsx'],
+    },
+    cache: {
+        type: 'filesystem',
     },
     module: {
         rules: [
@@ -55,8 +49,6 @@ module.exports = {
                     loader: 'babel-loader',
                     options: {
                         cacheDirectory: true,
-
-                        // Babel configuration is in babel.config.js because jest requires it to be there.
                     },
                 },
             },
@@ -69,17 +61,15 @@ module.exports = {
                     },
                     {
                         loader: 'sass-loader',
-                        options: {
-                            sassOptions: {
-                                includePaths: ['node_modules/compass-mixins/lib', 'sass'],
-                            },
-                        },
                     },
                 ],
             },
             {
                 test: /\.(eot|woff|woff2|ttf|svg|png|jpg)$/,
-                loader: 'url-loader?limit=30000&name=[name]-[hash].[ext]',
+                type: 'asset',
+                generator: {
+                    filename: '[name]-[hash][ext]',
+                },
             },
         ],
     },
@@ -101,7 +91,7 @@ module.exports = {
         publicPath: '/',
         filename: 'main.js',
     },
-    devtool,
+    devtool: devtool || false,
     mode,
     plugins,
 };

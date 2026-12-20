@@ -11,24 +11,24 @@
     "esModuleInterop": true,
     "allowSyntheticDefaultImports": true,
     "strict": true,
-    "strictNullChecks": true,
     "forceConsistentCasingInFileNames": true,
-    "module": "commonjs",
-    "moduleResolution": "node",
+    "module": "Node16",
+    "moduleResolution": "node16",
     "resolveJsonModule": true,
     "isolatedModules": true,
     "noEmit": true,
-    "experimentalDecorators": true,
-    "jsx": "react",
-    "baseUrl": "./src",
-    "typeRoots": [ "./src/types", "./node_modules/@types"],
+    "jsx": "react-jsx",
+    "noUncheckedIndexedAccess": true,
+    "paths": {
+      "*": ["./src/*"]
+    },
+    "types": ["jest", "node"]
   },
   "include": [
     "src"
   ],
   "exclude": [
     "dist",
-    "node_modules",
-    "!node_modules/@types"
+    "node_modules"
   ]
 }

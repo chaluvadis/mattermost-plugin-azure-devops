@@ -1,6 +1,6 @@
-import {boards, pipelines, repos} from 'pluginConstants/common';
-import {setGlobalModalState} from 'reducers/globalModal';
-import {getCommandArgs} from 'utils';
+import { boards, pipelines, repos } from 'pluginConstants/common';
+import { setGlobalModalState } from 'reducers/globalModal';
+import { getCommandArgs } from 'utils';
 
 export default class Hooks {
     constructor(store) {
@@ -13,45 +13,51 @@ export default class Hooks {
             commandTrimmed = message.trim();
         }
 
-        if (commandTrimmed && commandTrimmed.startsWith('/azuredevops link')) {
+        if (commandTrimmed?.startsWith('/azuredevops link')) {
             const commandArgs = getCommandArgs(commandTrimmed);
-            this.store.dispatch(setGlobalModalState({modalId: 'linkProject', commandArgs}));
+            this.store.dispatch(setGlobalModalState({ modalId: 'linkProject', commandArgs }));
             return Promise.resolve({
                 message,
                 args: contextArgs,
             });
         }
 
-        if (commandTrimmed && commandTrimmed.startsWith('/azuredevops boards workitem create')) {
+        if (commandTrimmed?.startsWith('/azuredevops boards workitem create')) {
             const commandArgs = getCommandArgs(commandTrimmed);
-            this.store.dispatch(setGlobalModalState({modalId: 'createBoardTask', commandArgs}));
+            this.store.dispatch(setGlobalModalState({ modalId: 'createBoardTask', commandArgs }));
             return Promise.resolve({
                 message,
                 args: contextArgs,
             });
         }
 
-        if (commandTrimmed && commandTrimmed.startsWith('/azuredevops boards subscription add')) {
+        if (commandTrimmed?.startsWith('/azuredevops boards subscription add')) {
             const commandArgs = getCommandArgs(commandTrimmed);
-            this.store.dispatch(setGlobalModalState({modalId: 'subscribeProject', commandArgs: [...commandArgs, boards]}));
+            this.store.dispatch(
+                setGlobalModalState({ modalId: 'subscribeProject', commandArgs: [...commandArgs, boards] }),
+            );
             return {
                 message,
                 args: contextArgs,
             };
         }
 
-        if (commandTrimmed && commandTrimmed.startsWith('/azuredevops repos subscription add')) {
+        if (commandTrimmed?.startsWith('/azuredevops repos subscription add')) {
             const commandArgs = getCommandArgs(commandTrimmed);
-            this.store.dispatch(setGlobalModalState({modalId: 'subscribeProject', commandArgs: [...commandArgs, repos]}));
+            this.store.dispatch(
+                setGlobalModalState({ modalId: 'subscribeProject', commandArgs: [...commandArgs, repos] }),
+            );
             return {
                 message,
                 args: contextArgs,
             };
         }
 
-        if (commandTrimmed && commandTrimmed.startsWith('/azuredevops pipelines subscription add')) {
+        if (commandTrimmed?.startsWith('/azuredevops pipelines subscription add')) {
             const commandArgs = getCommandArgs(commandTrimmed);
-            this.store.dispatch(setGlobalModalState({modalId: 'subscribeProject', commandArgs: [...commandArgs, pipelines]}));
+            this.store.dispatch(
+                setGlobalModalState({ modalId: 'subscribeProject', commandArgs: [...commandArgs, pipelines] }),
+            );
             return {
                 message,
                 args: contextArgs,
@@ -62,5 +68,5 @@ export default class Hooks {
             message,
             args: contextArgs,
         });
-    }
+    };
 }

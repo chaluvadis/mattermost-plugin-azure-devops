@@ -1,4 +1,4 @@
-import {subscriptionFilters, filterLabelValuePairAll} from './common';
+import { filterLabelValuePairAll, subscriptionFilters } from './common';
 
 // Create subscription modal
 export const boardEventTypeOptions: LabelValuePair[] = [
@@ -289,7 +289,7 @@ export const subscriptionModal: Record<SubscriptionModalFields, ModalFormFieldCo
     },
     eventType: {
         label: 'Event type',
-        value: boardEventTypeOptions[0].value,
+        value: boardEventTypeOptions[0]?.value ?? '',
         type: 'dropdown',
         optionsList: boardEventTypeOptions,
         validations: {
@@ -640,10 +640,12 @@ export const subscriptionFilterServiceTypeOptions = [
 
 export const subscriptionFilterEventTypeBoardsOptions = () => {
     const options: LabelValuePair[] = [];
-    Object.keys(subscriptionFilters.eventType.boards).forEach((eventType) => options.push({
-        value: eventType,
-        label: subscriptionFilters.eventType.boards[eventType as EventTypeBoards],
-    }));
+    Object.keys(subscriptionFilters.eventType.boards).forEach((eventType) =>
+        options.push({
+            value: eventType,
+            label: subscriptionFilters.eventType.boards[eventType as EventTypeBoards],
+        }),
+    );
 
     options.push(filterLabelValuePairAll);
     return options;
@@ -651,10 +653,12 @@ export const subscriptionFilterEventTypeBoardsOptions = () => {
 
 export const subscriptionFilterEventTypeReposOptions = () => {
     const options: LabelValuePair[] = [];
-    Object.keys(subscriptionFilters.eventType.repos).forEach((eventType) => options.push({
-        value: eventType,
-        label: subscriptionFilters.eventType.repos[eventType as EventTypeRepos],
-    }));
+    Object.keys(subscriptionFilters.eventType.repos).forEach((eventType) =>
+        options.push({
+            value: eventType,
+            label: subscriptionFilters.eventType.repos[eventType as EventTypeRepos],
+        }),
+    );
 
     options.push(filterLabelValuePairAll);
     return options;
@@ -662,10 +666,12 @@ export const subscriptionFilterEventTypeReposOptions = () => {
 
 export const subscriptionFilterEventTypePipelinesOptions = () => {
     const options: LabelValuePair[] = [];
-    Object.keys(subscriptionFilters.eventType.pipelines).forEach((eventType) => options.push({
-        value: eventType,
-        label: subscriptionFilters.eventType.pipelines[eventType as EventTypePipelines],
-    }));
+    Object.keys(subscriptionFilters.eventType.pipelines).forEach((eventType) =>
+        options.push({
+            value: eventType,
+            label: subscriptionFilters.eventType.pipelines[eventType as EventTypePipelines],
+        }),
+    );
 
     options.push(filterLabelValuePairAll);
     return options;
@@ -724,9 +730,7 @@ export const subscriptionFiltersNameForBoards = {
     areaPath: 'areaPath',
 };
 
-export const subscriptionFiltersForBoards = [
-    subscriptionFiltersNameForBoards.areaPath,
-];
+export const subscriptionFiltersForBoards = [subscriptionFiltersNameForBoards.areaPath];
 
 export const subscriptionFiltersNameForRepos = {
     repository: 'repository',

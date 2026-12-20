@@ -1,24 +1,39 @@
-import React from 'react';
-import {Placement} from 'react-bootstrap/esm/types';
-
-import {OverlayTrigger, Tooltip as ReactTooltip} from 'react-bootstrap';
+import type { JSX } from 'react';
+import { OverlayTrigger, Tooltip as ReactTooltip } from 'react-bootstrap';
 
 // Styles
 import './styles.scss';
 
-type TooltipProps = {
-    tooltipContent: JSX.Element | string
-    children: JSX.Element
-    placement?: Placement
-}
+type TooltipPlacement =
+    | 'auto-start'
+    | 'auto'
+    | 'auto-end'
+    | 'top-start'
+    | 'top'
+    | 'top-end'
+    | 'right-start'
+    | 'right'
+    | 'right-end'
+    | 'bottom-end'
+    | 'bottom'
+    | 'bottom-start'
+    | 'left-end'
+    | 'left'
+    | 'left-start';
 
-const Tooltip = ({tooltipContent, children, placement = 'top'}: TooltipProps) => (
+type TooltipProps = {
+    tooltipContent: JSX.Element | string;
+    children: JSX.Element;
+    placement?: TooltipPlacement;
+};
+
+const Tooltip = ({ tooltipContent, children, placement = 'top' }: TooltipProps) => (
     <OverlayTrigger
         placement={placement}
         overlay={
             <ReactTooltip
-                id='tooltip'
-                className='azd-tooltip-wrapper'
+                id="tooltip"
+                className="azd-tooltip-wrapper"
                 placement={placement}
             >
                 {tooltipContent}
