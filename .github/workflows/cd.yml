@@ -1,10 +1,91 @@
 name: cd
+
 on:
   push:
     tags:
       - "v*"
 
 jobs:
-  plugin-cd:
-    uses: mattermost/actions-workflows/.github/workflows/community-plugin-cd.yml@d9defa3e455bdbf889573e112ad8d05b91d66b4c
-    secrets: inherit
+  build-and-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.5"
+          cache: true
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+          cache: "pnpm"
+          cache-dependency-path: webapp/pnpm-lock.yaml
+
+      - name: Set up pnpm
+        run: |
+          npm install -g pnpm@12.3
+          pnpm --version
+
+      - name: Install Go dependencies
+        run: |
+          go mod download
+          cd build && go mod download
+
+      - name: Install pnpm dependencies
+        working-directory: webapp
+        run: pnpm install --ignore-scripts
+
+      - name: Run Go tests
+        run: go test -v ./server/...
+
+      - name: Run webapp tests
+        working-directory: webapp
+        run: pnpm run test-ci
+
+      - name: Build plugin bundle
+        run: make dist
+
+      - name: Get release notes from tag
+        id: release_notes
+        run: |
+          TAG_NAME="${GITHUB_REF_NAME}"
+          echo "tag_name=$TAG_NAME" >> $GITHUB_OUTPUT
+          echo "release_title=Release $TAG_NAME" >> $GITHUB_OUTPUT
+
+      - name: Create GitHub release
+        id: create_release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.release_notes.outputs.tag_name }}
+          name: ${{ steps.release_notes.outputs.release_title }}
+          body: |
+            ## Mattermost Azure DevOps Plugin ${{ steps.release_notes.outputs.tag_name }}
+
+            Built with:
+            - Go 1.27.5
+            - Node.js 26
+            - pnpm 12.3
+
+            ## Installation
+
+            1. Download the `.tar.gz` asset from this release.
+            2. Upload it to Mattermost **System Console > Plugins > Management**.
+            3. Enable the plugin.
+          draft: false
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Upload plugin bundle to release
+        uses: actions/upload-release-asset@v1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          upload_url: ${{ steps.create_release.outputs.upload_url }}
+          asset_path: dist/*.tar.gz
+          asset_name: mattermost-plugin-azure-devops-${{ steps.release_notes.outputs.tag_name }}.tar.gz
+          asset_content_type: application/gzip

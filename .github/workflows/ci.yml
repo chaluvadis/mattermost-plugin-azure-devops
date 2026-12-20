@@ -1,4 +1,5 @@
 name: ci
+
 on:
   pull_request:
   push:
@@ -7,6 +8,55 @@ on:
       - main
 
 jobs:
-  plugin-ci:
-    uses: mattermost/actions-workflows/.github/workflows/community-plugin-ci.yml@139a051e8651e6246e3764fe342297b73120e590
-    secrets: inherit
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.5"
+          cache: true
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+          cache: "pnpm"
+          cache-dependency-path: webapp/pnpm-lock.yaml
+
+      - name: Set up pnpm
+        run: |
+          npm install -g pnpm@12.3
+          pnpm --version
+
+      - name: Install Go dependencies
+        run: |
+          go mod download
+          cd build && go mod download
+
+      - name: Install pnpm dependencies
+        working-directory: webapp
+        run: pnpm install --ignore-scripts
+
+      - name: Run Go tests
+        run: go test -v ./server/...
+
+      - name: Run webapp tests
+        working-directory: webapp
+        run: pnpm run test-ci
+
+      - name: Run lint and type checks
+        run: make check-style
+
+      - name: Build plugin bundle
+        run: make dist
+
+      - name: Upload plugin bundle artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mattermost-plugin-azure-devops-bundle
+          path: dist/*.tar.gz
+          retention-days: 7
