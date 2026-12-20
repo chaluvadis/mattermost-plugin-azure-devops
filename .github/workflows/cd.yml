@@ -27,7 +27,8 @@ jobs:
 
       - name: Set up pnpm
         run: |
-          npm install -g pnpm@12.3
+          corepack enable
+          corepack prepare pnpm@12.3 --activate
           pnpm --version
 
       - name: Install Go dependencies
