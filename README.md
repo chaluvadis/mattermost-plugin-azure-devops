@@ -11,6 +11,8 @@
 - [Installation](#installation)
 - [Setup](#setup)
 - [Connecting to Azure DevOps](#connecting-to-azure-devops)
+  - [Option 1: OAuth](#option-1-oauth)
+  - [Option 2: Personal Access Token (PAT)](#option-2-personal-access-token-pat)
 
 ## License
 
@@ -23,33 +25,34 @@ This plugin integrates the services of Azure DevOps in Mattermost. For a stable 
 ## Features
 
 This plugin contains the following features:
+
 - Right-hand sidebar (RHS) shows the list of linked projects and subscriptions created for each project with separate buttons to connect an account, link or unlink a project and add or delete a subscription.
 
 - Preview of the work item, pull request, release or build URL: A preview of the work item, pull request, release or build for a linked project will be created when their respective URLs are posted in a channel and the user is connected to his/her Azure DevOps account.
 
-- OAuth: A user can connect or disconnect to their Azure DevOps account using the slash command below or clicking on the "Connect Your Account" button in RHS.
+- **OAuth**: A user can connect or disconnect to their Azure DevOps account using the slash command below or clicking on the "Connect Your Account" button in RHS.
 
-    ```
-    /azuredevops connect
-    /azuredevops disconnect
-    ```
+  ```
+  /azuredevops connect
+  /azuredevops disconnect
+  ```
 
-- Personal Access Token (PAT): A user can also connect to their Azure DevOps account using a Personal Access Token as an alternative to OAuth. This can be done by clicking on the "Connect with PAT" button in RHS, which opens a modal to enter the PAT. PAT authentication is an additional method and does not replace or change the existing OAuth workflow.
+- **Personal Access Token (PAT)**: A user can also connect to their Azure DevOps account using a Personal Access Token as an alternative to OAuth. This can be done by clicking on the "Connect with PAT" button in RHS, which opens a modal to enter the PAT. PAT authentication is an additional method and does not replace or change the existing OAuth workflow.
 
 - Link projects: A user can link a project existing on Azure DevOps using the slash command below or clicking on the "Link new project" button in RHS.
 
-    ```
-    /azuredevops link [project link]
-    ```
+  ```
+  /azuredevops link [project link]
+  ```
 
 - Unlink projects: A user can unlink a project appearing in the RHS under "Linked Projects" by clicking on the unlink-icon button.
 
 - Create work items: A work item can be created using the slash command below.
 
-    ```
-    /azuredevops boards create [title] [description]
-    ```
-    On successful creation of a work item, you will get a message from the bot with the details of the newly created work item.
+  ```
+  /azuredevops boards create [title] [description]
+  ```
+  On successful creation of a work item, you will get a message from the bot with the details of the newly created work item.
 
 - Add subscriptions: A user can create subscriptions for a linked project to get notifications in a selected channel for selected events on work items, pull requests and pipelines.
 To add a new subscription for a linked project click on the project title under "Linked Projects" in RHS then click on the "Add new subscription" button in the subscription view. Users can also create subscriptions using the slash command below.
@@ -143,15 +146,45 @@ To add a new subscription for a linked project click on the project title under 
   - [Developer setup](./docs/developer_docs.md)
   - [OAuth app registration for Azure DevOps](./docs/oauth_setup.md)
   - [Plugin Setup](./docs/plugin_setup.md)
+  - [PAT Authentication Setup](./docs/pat_setup.md)
 
-## Connecting to Azure Devops
+## Connecting to Azure DevOps
+
+There are two ways to connect your Mattermost account to Azure DevOps:
+
+### Option 1: OAuth
+
   - Enter slash command `/azuredevops connect`.
-  - You will get a response with a link to connect your Azure DevOps account via OAuth, or click on the "Connect with PAT" button in RHS to connect using a Personal Access Token.
+  - You will get a response with a link to connect your Azure DevOps account via OAuth.
 
     ![image](https://user-images.githubusercontent.com/100013900/181709568-9468b4a7-aaef-45a5-8968-882d560f43c3.png)
 
-  - Click on that link. If it asks for a login, enter your credentials and connect to your account. For PAT, enter your Azure DevOps Personal Access Token in the modal.
+  - Click on that link. If it asks for a login, enter your credentials and connect to your account.
 
-After connecting successfully, you will get a direct message from the Azure DevOps bot containing a Welcome message and some useful information. 
+### Option 2: Personal Access Token (PAT)
+
+  - Open the right-hand sidebar and click on the **"Connect with PAT"** button.
+  - A modal will open. Enter your Azure DevOps Personal Access Token (PAT) and submit.
+  - Alternatively, you can use the slash command `/azuredevops connect` and choose the PAT option if available.
+
+After connecting successfully via either method, you will get a direct message from the Azure DevOps bot containing a Welcome message and some useful information. 
 
 **Note:** You will only get a direct message from the bot if your Mattermost server is configured to allow direct messages between any users on the server. If your server is configured to allow direct messages only between two users of the same team, then you will not get any direct messages.
+
+## Creating a Personal Access Token (PAT)
+
+1. Log in to your [Azure DevOps organization](https://dev.azure.com).
+2. Click on your **user profile** (top-right) and select **Personal access tokens**.
+3. Click **+ New Token**.
+4. Give the token a name (e.g. "Mattermost Plugin").
+5. Select an expiration or choose **Custom defined** to set your own.
+6. Under **Scopes**, select:
+   - **Work items** (Read, Write & manage)
+   - **Build** (Read)
+   - **Release** (Read, Write, Execute & manage)
+   - **Code** (Read)
+7. Click **Create**.
+8. Copy the generated token immediately — it will not be shown again.
+9. Paste the token into the Mattermost Azure DevOps plugin's "Connect with PAT" modal.
+
+**Security:** Treat your PAT like a password. Do not share it. You can revoke it at any time from the Azure DevOps Personal access tokens page.
