@@ -10,7 +10,7 @@ export default defineConfig({
         setupFiles: ['./tests/setup.tsx'],
         deps: {
             optimizer: {
-                web: {
+                client: {
                     include: ['@reduxjs/toolkit', 'react', 'react-dom'],
                 },
             },

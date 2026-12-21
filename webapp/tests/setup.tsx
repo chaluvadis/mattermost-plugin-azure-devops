@@ -2,7 +2,7 @@
 
 import '@testing-library/jest-dom/vitest';
 
-global.performance = {};
+global.performance = { now: () => Date.now() };
 
 global.window = Object.create(window);
 Object.defineProperty(window, 'location', {
