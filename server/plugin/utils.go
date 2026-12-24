@@ -24,6 +24,8 @@ import (
 
 var ErrNotFound = errors.New("not found")
 
+var ErrUnauthorized = errors.New("Azure DevOps rejected the credentials")
+
 var (
 	aesNewCipherFunc = aes.NewCipher
 	cipherNewGCMFunc = cipher.NewGCM
@@ -214,8 +216,37 @@ func (p *Plugin) AddAuthorization(r *http.Request, mattermostUserID string) erro
 		return err
 	}
 
+	if user.AuthType == serializers.AuthTypePAT {
+		r.SetBasicAuth("", token)
+		return nil
+	}
+
 	r.Header.Add(constants.Authorization, fmt.Sprintf("%s %s", constants.Bearer, token))
 	return nil
+}
+
+// notifyIfPATRejected asks a PAT user to reconnect. The user is not disconnected,
+// because a token with a missing scope is rejected in the same way as an expired one.
+func (p *Plugin) notifyIfPATRejected(mattermostUserID string) {
+	azureDevopsUserID, err := p.Store.LoadAzureDevopsUserIDFromMattermostUser(mattermostUserID)
+	if err != nil {
+		p.API.LogError(constants.ErrorLoadingUserData, "Error", err.Error())
+		return
+	}
+
+	user, err := p.Store.LoadAzureDevopsUserDetails(azureDevopsUserID)
+	if err != nil {
+		p.API.LogError(constants.ErrorLoadingUserData, "Error", err.Error())
+		return
+	}
+
+	if user.AuthType != serializers.AuthTypePAT {
+		return
+	}
+
+	if _, DMErr := p.DM(mattermostUserID, constants.MsgPATRejected, false); DMErr != nil {
+		p.API.LogError(constants.UnableToDMBot, "Error", DMErr.Error())
+	}
 }
 
 func (p *Plugin) IsProjectLinked(projectList []serializers.ProjectDetails, project serializers.ProjectDetails) (*serializers.ProjectDetails, bool) {

@@ -21,10 +21,6 @@ const AccountNotLinked = () => {
         setShowPatModal(false);
     };
 
-    const handlePatActionDone = () => {
-        setShowPatModal(false);
-    };
-
     return (
         <>
             <EmptyState
@@ -48,7 +44,6 @@ const AccountNotLinked = () => {
             <PatConnectModal
                 isVisible={showPatModal}
                 onHide={handlePatModalHide}
-                onActionDone={handlePatActionDone}
             />
         </>
     );

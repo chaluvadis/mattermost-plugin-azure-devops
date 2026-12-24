@@ -81,6 +81,11 @@ func (p *Plugin) OAuthConnect(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if !p.getConfiguration().IsOAuthConfigured() {
+		p.handleError(w, r, &serializers.Error{Code: http.StatusBadRequest, Message: constants.ErrMsgOAuthNotConfigured})
+		return
+	}
+
 	redirectURL := p.GenerateOAuthConnectURL(mattermostUserID)
 
 	http.Redirect(w, r, redirectURL, http.StatusFound)
@@ -269,7 +274,7 @@ func (p *Plugin) GenerateAndStorePatToken(mattermostUserID, pat string) error {
 	}
 
 	// Validate the PAT by fetching the user profile
-	userProfile, _, err := p.Client.GetUserProfile(constants.CurrentAzureDevopsUserProfileID, pat)
+	userProfile, _, err := p.Client.GetUserProfileWithPAT(constants.CurrentAzureDevopsUserProfileID, pat)
 	if err != nil {
 		if _, DMErr := p.DM(mattermostUserID, constants.ErrMsgPATInvalid, false); DMErr != nil {
 			return DMErr
@@ -365,6 +370,11 @@ func (p *Plugin) IsAccessTokenExpired(mattermostUserID string) (bool, string) {
 	user, err := p.Store.LoadAzureDevopsUserDetails(azureDevopsUserID)
 	if err != nil {
 		p.API.LogError(constants.ErrorLoadingUserData, "Error", err.Error())
+		return false, ""
+	}
+
+	// The expiry of a PAT is managed in Azure DevOps and it has no refresh token
+	if user.AuthType == serializers.AuthTypePAT {
 		return false, ""
 	}
 

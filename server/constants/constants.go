@@ -117,15 +117,14 @@ const (
 	Bearer        = "Bearer"
 	Authorization = "Authorization"
 
-	// Authentication types
-	AuthTypeOAuth = "oauth"
-	AuthTypePAT   = "pat"
-
 	// PAT messages
 	ErrMsgPATRequired      = "personal access token is required"
 	ErrMsgPATInvalid       = "invalid personal access token"
 	ErrMsgPATConnectFailed = "failed to connect with personal access token"
 	MsgPATConnected        = "your Azure DevOps account has been connected using a personal access token"
+	MsgPATRejected         = "Azure DevOps rejected your personal access token. It may be expired, revoked or missing a required scope. Run `/azuredevops disconnect` and then connect again with a new token."
+
+	ErrMsgOAuthNotConfigured = "OAuth is not configured. Use \"Connect with PAT\" in the Azure DevOps sidebar."
 
 	GetTasksID  = "/%s/_apis/wit/wiql"
 	GetTasks    = "/%s/_apis/wit/workitems"

@@ -27,6 +27,10 @@ func TestOAuthConnect(t *testing.T) {
 	p := &Plugin{testSeams: &pluginTestSeams{}}
 	mockAPI := &plugintest.API{}
 	p.API = mockAPI
+	p.setConfiguration(&config.Configuration{
+		AzureDevopsOAuthAppID:        "mockAzureDevopsOAuthAppID",
+		AzureDevopsOAuthClientSecret: "mockAzureDevopsOAuthClientSecret",
+	})
 	for _, testCase := range []struct {
 		description string
 		isConnected bool
@@ -385,6 +389,23 @@ func TestIsAccessTokenExpired(t *testing.T) {
 			assert.Equal(t, "", err)
 		})
 	}
+}
+
+func TestPATAccessTokenNeverExpires(t *testing.T) {
+	mockCtrl := gomock.NewController(t)
+	mockedStore := mocks.NewMockKVStore(mockCtrl)
+	p := &Plugin{testSeams: &pluginTestSeams{}, Store: mockedStore}
+
+	mockedStore.EXPECT().LoadAzureDevopsUserIDFromMattermostUser(testutils.MockMattermostUserID).Return(testutils.MockAzureDevopsUserID, nil)
+	mockedStore.EXPECT().LoadAzureDevopsUserDetails(testutils.MockAzureDevopsUserID).Return(&serializers.User{
+		AccessToken: "mockAccessToken",
+		AuthType:    serializers.AuthTypePAT,
+	}, nil)
+
+	isExpired, refreshToken := p.IsAccessTokenExpired(testutils.MockMattermostUserID)
+
+	assert.False(t, isExpired)
+	assert.Empty(t, refreshToken)
 }
 
 func TestUserAlreadyConnected(t *testing.T) {

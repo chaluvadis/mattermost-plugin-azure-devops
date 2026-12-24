@@ -11,11 +11,11 @@
 
 ## License
 
-See the [LICENSE](./LICENSE) file for license rights and limitations.
+See the [LICENSE](../LICENSE) file for license rights and limitations.
 
 ## Overview
 
-This plugin integrates the services of Azure DevOps in Mattermost. For a stable production release, please download the latest version from the [Github Releases](https://github.com/mattermost/mattermost-plugin-azure-devops/releases) and follow the instructions to [install](#installation) and [configure](#configuration) the plugin.
+This plugin integrates the services of Azure DevOps in Mattermost. For a stable production release, please download the latest version from the [Github Releases](https://github.com/mattermost/mattermost-plugin-azure-devops/releases) and follow the instructions to [install](#installation) and [configure](#setup) the plugin.
 
 ## Features
 
@@ -140,10 +140,11 @@ To add a new subscription for a linked project click on the project title under 
   - [Developer setup](./developer_docs.md)
   - [OAuth app registration for Azure DevOps](./oauth_setup.md)
   - [Plugin Setup](./plugin_setup.md)
+  - [PAT Authentication Setup](./pat_setup.md)
 
 ## Connecting to Azure Devops
   - Enter slash command `/azuredevops connect`.
-  - You will get a response with a link to connect your Azure DevOps account via OAuth, or click on the "Connect with PAT" button in RHS to connect using a Personal Access Token.
+  - You will get a response with a link to connect your Azure DevOps account via OAuth. To use a Personal Access Token instead, click on the "Connect with PAT" button in RHS.
 
   ![Screenshot from 2022-07-29 13-01-14](https://user-images.githubusercontent.com/100013900/181709568-9468b4a7-aaef-45a5-8968-882d560f43c3.png)
 

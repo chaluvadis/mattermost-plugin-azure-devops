@@ -114,6 +114,22 @@ func (mr *MockClientMockRecorder) GetUserProfile(arg0, arg1 string) *gomock.Call
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetUserProfile", reflect.TypeOf((*MockClient)(nil).GetUserProfile), arg0, arg1)
 }
 
+// GetUserProfileWithPAT mocks base method
+func (m *MockClient) GetUserProfileWithPAT(arg0, arg1 string) (*serializers.UserProfile, int, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetUserProfileWithPAT", arg0, arg1)
+	ret0, _ := ret[0].(*serializers.UserProfile)
+	ret1, _ := ret[1].(int)
+	ret2, _ := ret[2].(error)
+	return ret0, ret1, ret2
+}
+
+// GetUserProfileWithPAT indicates an expected call of GetUserProfileWithPAT
+func (mr *MockClientMockRecorder) GetUserProfileWithPAT(arg0, arg1 string) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetUserProfileWithPAT", reflect.TypeOf((*MockClient)(nil).GetUserProfileWithPAT), arg0, arg1)
+}
+
 // GetApprovalDetails mocks base method
 func (m *MockClient) GetApprovalDetails(arg0, arg1, arg2 string, arg3 int) (*serializers.PipelineApprovalDetails, int, error) {
 	m.ctrl.T.Helper()

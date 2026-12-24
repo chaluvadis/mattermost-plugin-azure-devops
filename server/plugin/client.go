@@ -33,6 +33,7 @@ type Client interface {
 	GetSubscriptionFilterPossibleValues(request *serializers.GetSubscriptionFilterPossibleValuesRequestPayload, mattermostUserID string) (*serializers.SubscriptionFilterPossibleValuesResponseFromClient, int, error)
 	OpenDialogRequest(body *model.OpenDialogRequest, mattermostUserID string) (int, error)
 	GetUserProfile(id, accessToken string) (*serializers.UserProfile, int, error)
+	GetUserProfileWithPAT(id, pat string) (*serializers.UserProfile, int, error)
 }
 
 type client struct {
@@ -62,13 +63,26 @@ func (c *client) GenerateOAuthToken(encodedFormValues url.Values) (*serializers.
 }
 
 func (c *client) GetUserProfile(id, accessToken string) (*serializers.UserProfile, int, error) {
+	return c.getUserProfile(id, func(req *http.Request) {
+		req.Header.Set(constants.Authorization, fmt.Sprintf("%s %s", constants.Bearer, accessToken))
+	})
+}
+
+// GetUserProfileWithPAT fetches the profile using a personal access token, which Azure DevOps accepts as Basic auth
+func (c *client) GetUserProfileWithPAT(id, pat string) (*serializers.UserProfile, int, error) {
+	return c.getUserProfile(id, func(req *http.Request) {
+		req.SetBasicAuth("", pat)
+	})
+}
+
+func (c *client) getUserProfile(id string, authorize func(*http.Request)) (*serializers.UserProfile, int, error) {
 	if statusCode, err := c.plugin.SanitizeURLPaths("", "", id); err != nil {
 		return nil, statusCode, err
 	}
 	userProfilePath := fmt.Sprintf(constants.PathUserProfile, id)
 
 	var userProfile *serializers.UserProfile
-	_, statusCode, err := c.makeHTTPRequestWithAccessToken(constants.BaseOauthURL, userProfilePath, http.MethodGet, accessToken, "application/json", &userProfile)
+	_, statusCode, err := c.makeAuthorizedRequest(constants.BaseOauthURL, userProfilePath, http.MethodGet, "application/json", authorize, &userProfile)
 	if err != nil {
 		return nil, statusCode, err
 	}
@@ -458,7 +472,7 @@ func (c *client) Call(basePath, method, path, contentType string, mattermostUser
 	}
 
 	// Check refresh token only for APIs other than OAuth
-	if basePath != constants.BaseOauthURL {
+	if basePath != constants.BaseOauthURL && mattermostUserID != "" {
 		if isAccessTokenExpired, refreshToken := c.plugin.IsAccessTokenExpired(mattermostUserID); isAccessTokenExpired {
 			if errRefreshingToken := c.plugin.RefreshOAuthToken(mattermostUserID, refreshToken); errRefreshingToken != nil {
 				message := constants.SessionExpiredMessage
@@ -502,11 +516,17 @@ func (c *client) Call(basePath, method, path, contentType string, mattermostUser
 		}
 	}
 
-	return c.MakeHTTPRequest(req, contentType, out)
+	responseData, statusCode, err = c.MakeHTTPRequest(req, contentType, out)
+	if mattermostUserID != "" && errors.Is(err, ErrUnauthorized) {
+		c.plugin.notifyIfPATRejected(mattermostUserID)
+	}
+
+	return responseData, statusCode, err
 }
 
-func (c *client) OpenDialogRequest(body *model.OpenDialogRequest, mattermostUserID string) (int, error) {
-	_, statusCode, err := c.CallJSON(c.plugin.getConfiguration().MattermostSiteURL, constants.PathOpenCommentModal, http.MethodPost, mattermostUserID, body, nil, nil)
+// OpenDialogRequest calls the Mattermost server, so no Azure DevOps credentials are attached to it
+func (c *client) OpenDialogRequest(body *model.OpenDialogRequest, _ string) (int, error) {
+	_, statusCode, err := c.CallJSON(c.plugin.getConfiguration().MattermostSiteURL, constants.PathOpenCommentModal, http.MethodPost, "", body, nil, nil)
 	return statusCode, err
 }
 
@@ -555,6 +575,17 @@ func (c *client) MakeHTTPRequest(req *http.Request, contentType string, out inte
 		return nil, http.StatusInternalServerError, err
 	}
 
+	// For rejected credentials Azure DevOps can also answer with its HTML sign-in page instead of a 401
+	isSignInPage := resp.StatusCode == http.StatusNonAuthoritativeInfo ||
+		(resp.StatusCode == http.StatusOK && out != nil && strings.HasPrefix(resp.Header.Get("Content-Type"), "text/html"))
+	if isSignInPage || resp.StatusCode == http.StatusUnauthorized {
+		errResp := ErrorResponse{}
+		if jsonErr := json.Unmarshal(responseData, &errResp); jsonErr == nil && errResp.Message != "" {
+			return nil, http.StatusUnauthorized, errors.WithMessage(ErrUnauthorized, errResp.Message)
+		}
+		return nil, http.StatusUnauthorized, ErrUnauthorized
+	}
+
 	switch resp.StatusCode {
 	case http.StatusOK, http.StatusCreated:
 		if out != nil {
@@ -578,7 +609,7 @@ func (c *client) MakeHTTPRequest(req *http.Request, contentType string, out inte
 	return responseData, resp.StatusCode, fmt.Errorf("errorMessage %s", errResp.Message)
 }
 
-func (c *client) makeHTTPRequestWithAccessToken(basePath, path, method, accessToken, contentType string, out interface{}) (responseData []byte, statusCode int, err error) {
+func (c *client) makeAuthorizedRequest(basePath, path, method, contentType string, authorize func(*http.Request), out interface{}) (responseData []byte, statusCode int, err error) {
 	URL, err := c.parsePath(basePath, path, method)
 	if err != nil {
 		return nil, http.StatusInternalServerError, err
@@ -589,7 +620,7 @@ func (c *client) makeHTTPRequestWithAccessToken(basePath, path, method, accessTo
 		return nil, http.StatusInternalServerError, err
 	}
 
-	req.Header.Add(constants.Authorization, fmt.Sprintf("%s %s", constants.Bearer, accessToken))
+	authorize(req)
 
 	return c.MakeHTTPRequest(req, contentType, out)
 }

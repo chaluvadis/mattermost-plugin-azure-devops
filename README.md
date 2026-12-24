@@ -20,7 +20,7 @@ See the [LICENSE](./LICENSE) file for license rights and limitations.
 
 ## Overview
 
-This plugin integrates the services of Azure DevOps in Mattermost. For a stable production release, please download the latest version from the [Github Releases](https://github.com/mattermost/mattermost-plugin-azure-devops/releases) and follow the instructions to [install](#installation) and [configure](#configuration) the plugin.
+This plugin integrates the services of Azure DevOps in Mattermost. For a stable production release, please download the latest version from the [Github Releases](https://github.com/mattermost/mattermost-plugin-azure-devops/releases) and follow the instructions to [install](#installation) and [configure](#setup) the plugin.
 
 ## Features
 
@@ -165,7 +165,8 @@ There are two ways to connect your Mattermost account to Azure DevOps:
 
   - Open the right-hand sidebar and click on the **"Connect with PAT"** button.
   - A modal will open. Enter your Azure DevOps Personal Access Token (PAT) and submit.
-  - Alternatively, you can use the slash command `/azuredevops connect` and choose the PAT option if available.
+  - The `/azuredevops connect` slash command is for OAuth only.
+  - If Azure DevOps later rejects the token, the bot sends you a direct message. Run `/azuredevops disconnect` and connect again with a new token.
 
 After connecting successfully via either method, you will get a direct message from the Azure DevOps bot containing a Welcome message and some useful information. 
 
@@ -183,6 +184,8 @@ After connecting successfully via either method, you will get a direct message f
    - **Build** (Read)
    - **Release** (Read, Write, Execute & manage)
    - **Code** (Read)
+
+   If connecting or creating a subscription fails, check that the token also has **User Profile** (Read), is valid for the organization you use, and that you are an administrator of the project.
 7. Click **Create**.
 8. Copy the generated token immediately — it will not be shown again.
 9. Paste the token into the Mattermost Azure DevOps plugin's "Connect with PAT" modal.

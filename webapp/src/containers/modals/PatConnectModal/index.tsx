@@ -1,47 +1,64 @@
 import pluginConstants from 'pluginConstants';
 import Form from 'components/form';
 import Modal from 'components/modal';
+import ResultPanel from 'components/resultPanel';
+import useApiRequestCompletionState from 'hooks/useApiRequestCompletionState';
 import useForm from 'hooks/useForm';
-
 import usePluginApi from 'hooks/usePluginApi';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useDispatch } from 'react-redux';
+import { resetApiRequestCompletionState } from 'reducers/apiRequest';
 
-const PatConnectModal = ({
-    isVisible,
-    onHide,
-    onActionDone,
-}: {
-    isVisible: boolean;
-    onHide: () => void;
-    onActionDone: () => void;
-}) => {
-    const { formFields, errorState, onChangeFormField, isErrorInFormValidation } = useForm(
+const PatConnectModal = ({ isVisible, onHide }: { isVisible: boolean; onHide: () => void }) => {
+    const { formFields, errorState, onChangeFormField, resetFormFields, isErrorInFormValidation } = useForm(
         pluginConstants.form.patConnectModalFields,
     );
     const { makeApiRequestWithCompletionStatus, getApiState } = usePluginApi();
 
+    const dispatch = useDispatch();
+
     const [showResultPanel, setShowResultPanel] = useState(false);
     const [errorMessage, setErrorMessage] = useState('');
 
+    const { connectPat } = pluginConstants.pluginApiServiceConfigs;
+    const payload = formFields as { personalAccessToken: string };
+
+    // A successful connect can unmount this modal before its request state is reset, so clear it on opening
+    useEffect(() => {
+        if (isVisible) {
+            dispatch(resetApiRequestCompletionState(connectPat.apiServiceName));
+        }
+    }, [isVisible]);
+
+    // Hides the modal and clears the token and the result of the last attempt
+    const resetModalState = () => {
+        setShowResultPanel(false);
+        setErrorMessage('');
+        resetFormFields();
+        onHide();
+    };
+
     const onConfirm = () => {
         if (!isErrorInFormValidation()) {
-            makeApiRequestWithCompletionStatus(
-                pluginConstants.pluginApiServiceConfigs.connectPat.apiServiceName,
-                formFields as { personalAccessToken: string },
-            );
+            setErrorMessage('');
+            makeApiRequestWithCompletionStatus(connectPat.apiServiceName, payload);
         }
     };
 
-    const { isLoading, isError } = getApiState(
-        pluginConstants.pluginApiServiceConfigs.connectPat.apiServiceName,
-        formFields as { personalAccessToken: string },
-    );
+    useApiRequestCompletionState({
+        serviceName: connectPat.apiServiceName,
+        payload,
+        handleSuccess: () => setShowResultPanel(true),
+        handleError: () => setErrorMessage(pluginConstants.messages.error.patConnectFailed),
+    });
+
+    const { isLoading } = getApiState(connectPat.apiServiceName, payload);
 
     return (
         <Modal
             show={isVisible}
             title="Connect with Personal Access Token"
-            onHide={onHide}
+            onHide={resetModalState}
             onConfirm={onConfirm}
             confirmBtnText="Connect"
             cancelDisabled={isLoading}
@@ -52,25 +69,10 @@ const PatConnectModal = ({
         >
             <>
                 {showResultPanel ? (
-                    <>
-                        <p style={{ marginBottom: 20 }}>
-                            {errorMessage ||
-                                (isError
-                                    ? pluginConstants.messages.error.patConnectFailed
-                                    : pluginConstants.messages.error.patConnected)}
-                        </p>
-                        <button
-                            onClick={() => {
-                                setShowResultPanel(false);
-                                setErrorMessage('');
-                                onHide();
-                                onActionDone();
-                            }}
-                            className="btn btn-primary"
-                        >
-                            {'Close'}
-                        </button>
-                    </>
+                    <ResultPanel
+                        header={pluginConstants.messages.error.patConnected}
+                        onSecondaryBtnClick={resetModalState}
+                    />
                 ) : (
                     <Form
                         key="personalAccessToken"

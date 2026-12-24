@@ -1,7 +1,6 @@
 import Constants from 'pluginConstants';
 import { ChannelHeaderButton } from 'components/buttons/channelHeaderButton';
 import LinkModal from 'containers/modals/LinkModal';
-import PatConnectModal from 'containers/modals/PatConnectModal';
 import SubscribeModal from 'containers/modals/SubscribeModal';
 import TaskModal from 'containers/modals/TaskModal';
 import Rhs from 'containers/Rhs';
@@ -24,7 +23,6 @@ export default class Plugin {
         registry.registerRootComponent(TaskModal);
         registry.registerRootComponent(LinkModal);
         registry.registerRootComponent(SubscribeModal);
-        registry.registerRootComponent(PatConnectModal);
 
         registry.registerWebSocketEventHandler(`custom_${Constants.common.pluginId}_connect`, handleConnect(store));
 
