@@ -37,9 +37,10 @@ const Form = ({
                 />
             );
         case 'text':
+        case 'password':
             return (
                 <Input
-                    type="text"
+                    type={type}
                     placeholder={label}
                     value={value ?? ''}
                     onChange={(e: ChangeEvent<HTMLInputElement>) => onChange(e.target.value)}

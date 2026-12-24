@@ -93,6 +93,8 @@ export const azureDevOpsPluginApi = createApi({
             void,
             { personalAccessToken: string }
         >({
+            // Always call the server, a cached success would leave a disconnected user unconnected
+            forceRefetch: () => true,
             query: (payload) => ({
                 url: Constants.pluginApiServiceConfigs.connectPat.path,
                 method: Constants.pluginApiServiceConfigs.connectPat.method,

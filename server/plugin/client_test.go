@@ -1,648 +1,429 @@
 package plugin
 
 import (
+	"bytes"
+	"crypto/cipher"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
-	"net/url"
 	"testing"
 
+	"github.com/golang/mock/gomock"
 	"github.com/mattermost/mattermost-server/v5/model"
 	"github.com/mattermost/mattermost-server/v5/plugin/plugintest"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
+	"golang.org/x/text/cases"
+	"golang.org/x/text/language"
 
+	"github.com/mattermost/mattermost-plugin-azure-devops/mocks"
+	"github.com/mattermost/mattermost-plugin-azure-devops/server/config"
 	"github.com/mattermost/mattermost-plugin-azure-devops/server/constants"
 	"github.com/mattermost/mattermost-plugin-azure-devops/server/serializers"
 	"github.com/mattermost/mattermost-plugin-azure-devops/server/testutils"
 )
 
-func TestClientGenerateOAuthToken(t *testing.T) {
+type mockBLock struct{}
+
+func (b *mockBLock) BlockSize() int { return 1 }
+
+func (b *mockBLock) Encrypt(_, _ []byte) {}
+
+func (b *mockBLock) Decrypt(_, _ []byte) {}
+
+type mockAesgcm struct{}
+
+func (a *mockAesgcm) NonceSize() int { return 1 }
+
+func (a *mockAesgcm) Overhead() int { return 1 }
+
+func (a *mockAesgcm) Seal(_, _, _, _ []byte) []byte { return []byte("mock") }
+
+func (a *mockAesgcm) Open(_, _, _, _ []byte) ([]byte, error) {
+	return []byte("mock"), nil
+}
+
+func TestSendEphemeralPostForCommand(t *testing.T) {
+	p := Plugin{}
 	mockAPI := &plugintest.API{}
-	p := setupTestPlugin(mockAPI)
-
+	p.API = mockAPI
 	for _, testCase := range []struct {
 		description string
-		err         error
-		statusCode  int
+		text        string
+		args        model.CommandArgs
 	}{
 		{
-			description: "GenerateOAuthToken: valid",
-			statusCode:  http.StatusOK,
-		},
-		{
-			description: "GenerateOAuthToken: with error",
-			err:         errors.New("error generating oAuth token"),
-			statusCode:  http.StatusInternalServerError,
+			description: "SendEphemeralPostForCommand: valid",
+			text:        "mockText",
+			args: model.CommandArgs{
+				UserId:    testutils.MockMattermostUserID,
+				ChannelId: testutils.MockChannelID,
+			},
 		},
 	} {
+		mockAPI.On("SendEphemeralPost", mock.AnythingOfType("string"), mock.AnythingOfType("*model.Post")).Return(nil)
+
 		t.Run(testCase.description, func(t *testing.T) {
-			p.Client.(*client).testSeams.callFunc = func(_ *client, _ string, _ string, _ string, _ string, _ string, _ io.Reader, _ interface{}, _ url.Values) ([]byte, int, error) {
-				return nil, testCase.statusCode, testCase.err
-			}
-
-			_, statusCode, err := p.Client.GenerateOAuthToken(mockAPI.TestData().URLValues())
-
-			if testCase.err != nil {
-				assert.Error(t, err)
-			} else {
-				assert.NoError(t, err)
-			}
-
-			assert.Equal(t, testCase.statusCode, statusCode)
+			args := testCase.args
+			resp, _ := p.sendEphemeralPostForCommand(&args, testCase.text)
+			assert.NotNil(t, resp)
 		})
 	}
 }
 
-func TestCreateTask(t *testing.T) {
-	mockAPI := &plugintest.API{}
-	p := setupTestPlugin(mockAPI)
+func TestDM(t *testing.T) {
+	p := Plugin{}
 	for _, testCase := range []struct {
-		description string
-		err         error
-		statusCode  int
+		description      string
+		mattermostUserID string
+		format           string
+		args             model.CommandArgs
+		post             *model.Post
+		postErr          *model.AppError
+		channel          *model.Channel
+		channelErr       *model.AppError
 	}{
 		{
-			description: "CreateTask: valid",
-			statusCode:  http.StatusOK,
+			description:      "DM: valid",
+			mattermostUserID: testutils.MockMattermostUserID,
+			format:           "mockFormat",
+			args: model.CommandArgs{
+				UserId:    testutils.MockMattermostUserID,
+				ChannelId: testutils.MockChannelID,
+			},
+			channel: &model.Channel{
+				Id:   testutils.MockChannelID,
+				Type: model.CHANNEL_OPEN,
+			},
+			channelErr: nil,
+			post: &model.Post{
+				Id: "mockID",
+			},
+			postErr: nil,
 		},
 		{
-			description: "CreateTask: with error",
-			err:         errors.New("error creating the task"),
-			statusCode:  http.StatusInternalServerError,
-		},
-	} {
-		t.Run(testCase.description, func(t *testing.T) {
-			p.Client.(*client).testSeams.callFunc = func(_ *client, _ string, _ string, _ string, _ string, _ string, _ io.Reader, _ interface{}, _ url.Values) ([]byte, int, error) {
-				return nil, testCase.statusCode, testCase.err
-			}
-
-			_, statusCode, err := p.Client.CreateTask(&serializers.CreateTaskRequestPayload{
-				Fields: serializers.CreateTaskFieldValue{
-					Description: "mockDescription",
-					AreaPath:    "mockAreaPath",
-				},
-			}, testutils.MockMattermostUserID)
-
-			if testCase.err != nil {
-				assert.Error(t, err)
-			} else {
-				assert.NoError(t, err)
-			}
-
-			assert.Equal(t, testCase.statusCode, statusCode)
-		})
-	}
-}
-
-func TestGetTask(t *testing.T) {
-	mockAPI := &plugintest.API{}
-	p := setupTestPlugin(mockAPI)
-	for _, testCase := range []struct {
-		description string
-		err         error
-		statusCode  int
-	}{
-		{
-			description: "GetTask: valid",
-			statusCode:  http.StatusOK,
-		},
-		{
-			description: "GetTask: with error",
-			err:         errors.New("error getting the task"),
-			statusCode:  http.StatusInternalServerError,
-		},
-	} {
-		t.Run(testCase.description, func(t *testing.T) {
-			p.Client.(*client).testSeams.callFunc = func(_ *client, _ string, _ string, _ string, _ string, _ string, _ io.Reader, _ interface{}, _ url.Values) ([]byte, int, error) {
-				return nil, testCase.statusCode, testCase.err
-			}
-
-			_, statusCode, err := p.Client.GetTask(testutils.MockOrganization, "mockTaskID", testutils.MockProjectName, testutils.MockMattermostUserID)
-
-			if testCase.err != nil {
-				assert.Error(t, err)
-			} else {
-				assert.NoError(t, err)
-			}
-
-			assert.Equal(t, testCase.statusCode, statusCode)
-		})
-	}
-}
-
-func TestGetReleaseDetails(t *testing.T) {
-	mockAPI := &plugintest.API{}
-	p := setupTestPlugin(mockAPI)
-	for _, testCase := range []struct {
-		description          string
-		err                  error
-		statusCode           int
-		expectedErrorMessage string
-	}{
-		{
-			description: "GetReleaseDetails: valid",
-			statusCode:  http.StatusOK,
-		},
-		{
-			description:          "GetReleaseDetails: with error",
-			err:                  errors.New("failed to get release details"),
-			statusCode:           http.StatusInternalServerError,
-			expectedErrorMessage: "failed to get the pipeline release details: failed to get release details",
-		},
-	} {
-		t.Run(testCase.description, func(t *testing.T) {
-			p.Client.(*client).testSeams.callFunc = func(_ *client, _ string, _ string, _ string, _ string, _ string, _ io.Reader, _ interface{}, _ url.Values) ([]byte, int, error) {
-				return nil, testCase.statusCode, testCase.err
-			}
-
-			_, statusCode, err := p.Client.GetReleaseDetails(testutils.MockOrganization, testutils.MockProjectName, "mockReleaseID", testutils.MockMattermostUserID)
-
-			if testCase.err != nil {
-				assert.EqualError(t, err, testCase.expectedErrorMessage)
-			} else {
-				assert.NoError(t, err)
-			}
-			assert.Equal(t, testCase.statusCode, statusCode)
-		})
-	}
-}
-
-func TestGetPullRequest(t *testing.T) {
-	mockAPI := &plugintest.API{}
-	p := setupTestPlugin(mockAPI)
-	for _, testCase := range []struct {
-		description string
-		err         error
-		statusCode  int
-	}{
-		{
-			description: "GetPullRequest: valid",
-			statusCode:  http.StatusOK,
-		},
-		{
-			description: "GetPullRequest: with error",
-			err:         errors.New("error getting the pull request"),
-			statusCode:  http.StatusInternalServerError,
-		},
-	} {
-		t.Run(testCase.description, func(t *testing.T) {
-			p.Client.(*client).testSeams.callFunc = func(_ *client, _ string, _ string, _ string, _ string, _ string, _ io.Reader, _ interface{}, _ url.Values) ([]byte, int, error) {
-				return nil, testCase.statusCode, testCase.err
-			}
-
-			_, statusCode, err := p.Client.GetPullRequest(testutils.MockOrganization, "mockPullRequestID", testutils.MockProjectName, testutils.MockMattermostUserID)
-
-			if testCase.err != nil {
-				assert.Error(t, err)
-			} else {
-				assert.NoError(t, err)
-			}
-
-			assert.Equal(t, testCase.statusCode, statusCode)
-		})
-	}
-}
-
-func TestGetBuildDetails(t *testing.T) {
-	mockAPI := &plugintest.API{}
-	p := setupTestPlugin(mockAPI)
-	for _, testCase := range []struct {
-		description          string
-		err                  error
-		statusCode           int
-		expectedErrorMessage string
-	}{
-		{
-			description: "GetBuildDetails: valid",
-			statusCode:  http.StatusOK,
-		},
-		{
-			description:          "GetBuildDetails: with error",
-			err:                  errors.New("failed to get build details"),
-			statusCode:           http.StatusInternalServerError,
-			expectedErrorMessage: "failed to get the pipeline build details: failed to get build details",
-		},
-	} {
-		t.Run(testCase.description, func(t *testing.T) {
-			p.Client.(*client).testSeams.callFunc = func(_ *client, _ string, _ string, _ string, _ string, _ string, _ io.Reader, _ interface{}, _ url.Values) ([]byte, int, error) {
-				return nil, testCase.statusCode, testCase.err
-			}
-
-			_, statusCode, err := p.Client.GetBuildDetails(testutils.MockOrganization, testutils.MockProjectName, "mockBuildID", testutils.MockMattermostUserID)
-
-			if testCase.err != nil {
-				assert.EqualError(t, err, testCase.expectedErrorMessage)
-			} else {
-				assert.NoError(t, err)
-			}
-
-			assert.Equal(t, testCase.statusCode, statusCode)
-		})
-	}
-}
-
-func TestLink(t *testing.T) {
-	mockAPI := &plugintest.API{}
-	p := setupTestPlugin(mockAPI)
-	for _, testCase := range []struct {
-		description string
-		err         error
-		statusCode  int
-	}{
-		{
-			description: "Link: valid",
-			statusCode:  http.StatusOK,
-		},
-		{
-			description: "Link: with error",
-			err:         errors.New("error linking the project"),
-			statusCode:  http.StatusInternalServerError,
-		},
-	} {
-		t.Run(testCase.description, func(t *testing.T) {
-			p.Client.(*client).testSeams.callFunc = func(_ *client, _ string, _ string, _ string, _ string, _ string, _ io.Reader, _ interface{}, _ url.Values) ([]byte, int, error) {
-				return nil, testCase.statusCode, testCase.err
-			}
-
-			_, statusCode, err := p.Client.Link(&serializers.LinkRequestPayload{}, testutils.MockMattermostUserID)
-
-			if testCase.err != nil {
-				assert.Error(t, err)
-			} else {
-				assert.NoError(t, err)
-			}
-
-			assert.Equal(t, testCase.statusCode, statusCode)
-		})
-	}
-}
-
-func TestCreateSubscription(t *testing.T) {
-	mockAPI := &plugintest.API{}
-	p := setupTestPlugin(mockAPI)
-	for _, testCase := range []struct {
-		description string
-		err         error
-		statusCode  int
-	}{
-		{
-			description: "CreateSubscription: valid",
-			statusCode:  http.StatusOK,
-		},
-		{
-			description: "CreateSubscription: with error",
-			err:         errors.New("error creating subscription"),
-			statusCode:  http.StatusInternalServerError,
-		},
-	} {
-		t.Run(testCase.description, func(t *testing.T) {
-			p.Client.(*client).testSeams.callFunc = func(_ *client, _ string, _ string, _ string, _ string, _ string, _ io.Reader, _ interface{}, _ url.Values) ([]byte, int, error) {
-				return nil, testCase.statusCode, testCase.err
-			}
-
-			_, statusCode, err := p.Client.CreateSubscription(&serializers.CreateSubscriptionRequestPayload{}, &serializers.ProjectDetails{}, testutils.MockChannelID, "mockPluginURL", testutils.MockMattermostUserID, "mockUUID")
-
-			if testCase.err != nil {
-				assert.Error(t, err)
-			} else {
-				assert.NoError(t, err)
-			}
-
-			assert.Equal(t, testCase.statusCode, statusCode)
-		})
-	}
-}
-
-func TestDeleteSubscription(t *testing.T) {
-	mockAPI := &plugintest.API{}
-	p := setupTestPlugin(mockAPI)
-	for _, testCase := range []struct {
-		description string
-		err         error
-		statusCode  int
-	}{
-		{
-			description: "DeleteSubscription: valid",
-			statusCode:  http.StatusOK,
-		},
-		{
-			description: "DeleteSubscription: with error",
-			err:         errors.New("error deleting the subscription"),
-			statusCode:  http.StatusInternalServerError,
-		},
-	} {
-		t.Run(testCase.description, func(t *testing.T) {
-			p.Client.(*client).testSeams.callFunc = func(_ *client, _ string, _ string, _ string, _ string, _ string, _ io.Reader, _ interface{}, _ url.Values) ([]byte, int, error) {
-				return nil, testCase.statusCode, testCase.err
-			}
-
-			statusCode, err := p.Client.DeleteSubscription(testutils.MockOrganization, testutils.MockSubscriptionID, testutils.MockMattermostUserID)
-
-			if testCase.err != nil {
-				assert.Error(t, err)
-			} else {
-				assert.NoError(t, err)
-			}
-
-			assert.Equal(t, testCase.statusCode, statusCode)
-		})
-	}
-}
-
-func TestOpenDialogRequest(t *testing.T) {
-	mockAPI := &plugintest.API{}
-	p := setupTestPlugin(mockAPI)
-	for _, testCase := range []struct {
-		description string
-		err         error
-		statusCode  int
-	}{
-		{
-			description: "OpenDialogRequest: valid",
-			statusCode:  http.StatusOK,
-		},
-		{
-			description: "OpenDialogRequest: with error",
-			err:         errors.New("error in request to open comment dialog"),
-			statusCode:  http.StatusInternalServerError,
-		},
-	} {
-		t.Run(testCase.description, func(t *testing.T) {
-			p.Client.(*client).testSeams.callFunc = func(_ *client, _ string, _ string, _ string, _ string, _ string, _ io.Reader, _ interface{}, _ url.Values) ([]byte, int, error) {
-				return nil, testCase.statusCode, testCase.err
-			}
-
-			statusCode, err := p.Client.OpenDialogRequest(&model.OpenDialogRequest{}, testutils.MockMattermostUserID)
-
-			if testCase.err != nil {
-				assert.EqualError(t, err, testCase.err.Error())
-			} else {
-				assert.NoError(t, err)
-			}
-
-			assert.Equal(t, testCase.statusCode, statusCode)
-		})
-	}
-}
-
-func TestCall(t *testing.T) {
-	mockAPI := &plugintest.API{}
-	p := setupTestPlugin(mockAPI)
-	for _, testCase := range []struct {
-		description string
-	}{
-		{
-			description: "Call: valid",
-		},
-	} {
-		t.Run(testCase.description, func(t *testing.T) {
-			p.testSeams.addAuthorizationFunc = func(_ *Plugin, _ *http.Request, _ string) error {
-				return nil
-			}
-			p.testSeams.isAccessTokenExpiredFunc = func(_ *Plugin, _ string) (bool, string) {
-				return false, ""
-			}
-			p.testSeams.refreshOAuthTokenFunc = func(_ *Plugin, _ string, _ string) error {
-				return nil
-			}
-			client := &client{
-				plugin:     p,
-				httpClient: &http.Client{},
-				testSeams:  &clientTestSeams{},
-			}
-
-			_, _, err := client.Call("mockBasePath", "mockMethod", "mockPath", "mockContentType", testutils.MockMattermostUserID, nil, nil, url.Values{})
-			assert.Error(t, err)
-		})
-	}
-}
-
-func TestUpdatePipelineRunApprovalRequest(t *testing.T) {
-	p := setupTestPlugin(&plugintest.API{})
-	for _, testCase := range []struct {
-		description string
-		err         error
-		statusCode  int
-	}{
-		{
-			description: "UpdatePipelineRunApprovalRequest: valid",
-			statusCode:  http.StatusOK,
-		},
-		{
-			description: "UpdatePipelineRunApprovalRequest: with error",
-			err:         errors.New("error updating pipeline run approval request"),
-			statusCode:  http.StatusInternalServerError,
-		},
-	} {
-		t.Run(testCase.description, func(t *testing.T) {
-			p.Client.(*client).testSeams.callFunc = func(_ *client, _ string, _ string, _ string, _ string, _ string, _ io.Reader, _ interface{}, _ url.Values) ([]byte, int, error) {
-				return nil, testCase.statusCode, testCase.err
-			}
-
-			_, statusCode, err := p.Client.UpdatePipelineRunApprovalRequest([]*serializers.PipelineApproveRequest{}, testutils.MockProjectID, testutils.MockMattermostUserID, testutils.MockApproverID)
-
-			if testCase.err != nil {
-				assert.EqualError(t, err, testCase.err.Error())
-			} else {
-				assert.NoError(t, err)
-			}
-
-			assert.Equal(t, testCase.statusCode, statusCode)
-		})
-	}
-}
-
-func TestGetRunApprovalDetails(t *testing.T) {
-	p := setupTestPlugin(&plugintest.API{})
-	for _, testCase := range []struct {
-		description string
-		err         error
-		statusCode  int
-	}{
-		{
-			description: "GetRunApprovalDetails: valid",
-			statusCode:  http.StatusOK,
-		},
-		{
-			description: "GetRunApprovalDetails: with error",
-			err:         errors.New("error getting run approval details"),
-			statusCode:  http.StatusInternalServerError,
-		},
-	} {
-		t.Run(testCase.description, func(t *testing.T) {
-			p.Client.(*client).testSeams.callFunc = func(_ *client, _ string, _ string, _ string, _ string, _ string, _ io.Reader, _ interface{}, _ url.Values) ([]byte, int, error) {
-				return nil, testCase.statusCode, testCase.err
-			}
-
-			_, statusCode, err := p.Client.GetRunApprovalDetails(testutils.MockOrganization, testutils.MockProjectID, testutils.MockMattermostUserID, testutils.MockApproverID)
-
-			if testCase.err != nil {
-				assert.EqualError(t, err, testCase.err.Error())
-			} else {
-				assert.NoError(t, err)
-			}
-
-			assert.Equal(t, testCase.statusCode, statusCode)
-		})
-	}
-}
-
-func TestUpdatePipelineApprovalRequest(t *testing.T) {
-	p := setupTestPlugin(&plugintest.API{})
-	for _, testCase := range []struct {
-		description string
-		err         error
-		statusCode  int
-	}{
-		{
-			description: "UpdatePipelineApprovalRequest: valid",
-			statusCode:  http.StatusOK,
-		},
-		{
-			description: "UpdatePipelineApprovalRequest: with error",
-			err:         errors.New("failed to update pipeline approval request"),
-			statusCode:  http.StatusInternalServerError,
-		},
-	} {
-		t.Run(testCase.description, func(t *testing.T) {
-			p.Client.(*client).testSeams.callFunc = func(_ *client, _ string, _ string, _ string, _ string, _ string, _ io.Reader, _ interface{}, _ url.Values) ([]byte, int, error) {
-				return nil, testCase.statusCode, testCase.err
-			}
-
-			statusCode, err := p.Client.UpdatePipelineApprovalRequest(&serializers.PipelineApproveRequest{}, testutils.MockOrganization, testutils.MockProjectID, testutils.MockMattermostUserID, 1234)
-
-			if testCase.err != nil {
-				assert.EqualError(t, err, testCase.err.Error())
-			} else {
-				assert.NoError(t, err)
-			}
-
-			assert.Equal(t, testCase.statusCode, statusCode)
-		})
-	}
-}
-
-func TestGetApprovalDetails(t *testing.T) {
-	p := setupTestPlugin(&plugintest.API{})
-	for _, testCase := range []struct {
-		description string
-		err         error
-		statusCode  int
-	}{
-		{
-			description: "GetApprovalDetails: valid",
-			statusCode:  http.StatusOK,
-		},
-		{
-			description: "GetApprovalDetails: with error",
-			err:         errors.New("failed to get approval details"),
-			statusCode:  http.StatusInternalServerError,
-		},
-	} {
-		t.Run(testCase.description, func(t *testing.T) {
-			p.Client.(*client).testSeams.callFunc = func(_ *client, _ string, _ string, _ string, _ string, _ string, _ io.Reader, _ interface{}, _ url.Values) ([]byte, int, error) {
-				return nil, testCase.statusCode, testCase.err
-			}
-
-			_, statusCode, err := p.Client.GetApprovalDetails(testutils.MockOrganization, testutils.MockProjectID, testutils.MockMattermostUserID, 1234)
-
-			if testCase.err != nil {
-				assert.EqualError(t, err, testCase.err.Error())
-			} else {
-				assert.NoError(t, err)
-			}
-
-			assert.Equal(t, testCase.statusCode, statusCode)
-		})
-	}
-}
-
-func TestGetSubscriptionFilterPossibleValues(t *testing.T) {
-	p := setupTestPlugin(&plugintest.API{})
-	for _, testCase := range []struct {
-		description          string
-		err                  error
-		statusCode           int
-		request              *serializers.GetSubscriptionFilterPossibleValuesRequestPayload
-		expectedErrorMessage string
-	}{
-		{
-			description: "GetSubscriptionFilterPossibleValues: valid",
-			statusCode:  http.StatusOK,
-			request: &serializers.GetSubscriptionFilterPossibleValuesRequestPayload{
-				Filters:      []string{"mockFilter1", "mockFilter2"},
-				EventType:    "mockEventType",
-				ProjectID:    "mockProjectID",
-				RepositoryID: "mockRepositoryID",
+			description:      "DM: with channelErr",
+			mattermostUserID: testutils.MockMattermostUserID,
+			format:           "mockFormat",
+			args: model.CommandArgs{
+				UserId:    testutils.MockMattermostUserID,
+				ChannelId: testutils.MockChannelID,
+			},
+			channelErr: &model.AppError{
+				Message:       "failed to get direct channel",
+				DetailedError: "failed to get direct channel",
 			},
 		},
 		{
-			description:          "GetSubscriptionFilterPossibleValues: with error",
-			err:                  errors.New("error in getting subscription filter values"),
-			statusCode:           http.StatusInternalServerError,
-			request:              &serializers.GetSubscriptionFilterPossibleValuesRequestPayload{},
-			expectedErrorMessage: "failed to get the subscription filter values: error in getting subscription filter values",
+			description:      "DM: with postErr",
+			mattermostUserID: testutils.MockMattermostUserID,
+			format:           "mockFormat",
+			args: model.CommandArgs{
+				UserId:    testutils.MockMattermostUserID,
+				ChannelId: testutils.MockChannelID,
+			},
+			channel: &model.Channel{
+				Id:   testutils.MockChannelID,
+				Type: model.CHANNEL_OPEN,
+			},
+			channelErr: nil,
+			postErr: &model.AppError{
+				Message:       "failed to create post",
+				DetailedError: "failed to create post",
+			},
 		},
 	} {
 		t.Run(testCase.description, func(t *testing.T) {
-			p.Client.(*client).testSeams.callFunc = func(_ *client, _ string, _ string, _ string, _ string, _ string, _ io.Reader, _ interface{}, _ url.Values) ([]byte, int, error) {
-				return nil, testCase.statusCode, testCase.err
-			}
+			mockAPI := &plugintest.API{}
+			p.API = mockAPI
 
-			_, statusCode, err := p.Client.GetSubscriptionFilterPossibleValues(testCase.request, testutils.MockMattermostUserID)
+			mockAPI.On("LogError", testutils.GetMockArgumentsWithType("string", 5)...)
+			mockAPI.On("GetDirectChannel", testutils.GetMockArgumentsWithType("string", 2)...).Return(testCase.channel, testCase.channelErr)
+			mockAPI.On("CreatePost", mock.AnythingOfType("*model.Post")).Return(testCase.post, testCase.postErr)
 
-			if testCase.err != nil {
-				assert.EqualError(t, err, testCase.expectedErrorMessage)
-			} else {
-				assert.NoError(t, err)
-			}
-
-			assert.Equal(t, testCase.statusCode, statusCode)
+			args := testCase.args
+			resp, _ := p.DM(testCase.mattermostUserID, testCase.format, false, &args)
+			assert.NotNil(t, resp)
 		})
 	}
 }
 
-func TestMakeHTTPRequest(t *testing.T) {
-	mockAPI := &plugintest.API{}
-	p := setupTestPlugin(mockAPI)
+func TestEncode(t *testing.T) {
+	p := Plugin{}
 	for _, testCase := range []struct {
-		description                       string
-		maxBytesSizeForClientResponseBody int
+		description string
+		encrypted   string
 	}{
 		{
-			description:                       "MakeHTTPRequest: valid",
-			maxBytesSizeForClientResponseBody: constants.MaxBytesSizeForReadingResponseBody,
+			description: "Encode: valid",
+			encrypted:   "mockData",
 		},
 		{
-			description:                       "MakeHTTPRequest: large response body",
-			maxBytesSizeForClientResponseBody: constants.MaxBytesSizeForReadingResponseBody + 1,
+			description: "Encode: empty encrypted string",
+			encrypted:   "",
 		},
 	} {
 		t.Run(testCase.description, func(t *testing.T) {
-			// Start a local HTTP server
-			server := httptest.NewServer(http.HandlerFunc(func(rw http.ResponseWriter, req *http.Request) {
-				// Send response to be tested
-				respBody := testutils.GenerateStringOfSize(testCase.maxBytesSizeForClientResponseBody)
-				if _, err := rw.Write([]byte(respBody)); err != nil {
-					http.Error(rw, err.Error(), http.StatusInternalServerError)
-				}
-			}))
-			// Close the server when test finishes
-			defer server.Close()
+			resp := p.Encode([]byte(testCase.encrypted))
+			assert.NotNil(t, resp)
+		})
+	}
+}
 
-			client := &client{
-				plugin:     p,
-				httpClient: server.Client(),
-				testSeams:  &clientTestSeams{},
+func TestDecode(t *testing.T) {
+	p := Plugin{}
+	for _, testCase := range []struct {
+		description   string
+		encoded       string
+		decodingError error
+	}{
+		{
+			description: "Decode: valid",
+			encoded:     "mockData",
+		},
+		{
+			description: "Decode: empty encoded string",
+			encoded:     "",
+		},
+	} {
+		t.Run(testCase.description, func(t *testing.T) {
+			resp, err := p.Decode(testCase.encoded)
+			assert.NotNil(t, resp)
+			assert.Nil(t, err)
+		})
+	}
+}
+
+func TestEncrypt(t *testing.T) {
+	p := Plugin{}
+	for _, testCase := range []struct {
+		description    string
+		expectedError  string
+		newCipherError error
+		newGCMError    error
+		readFullError  error
+		plain          string
+		secret         string
+	}{
+		{
+			description: "Encrypt: length of secret equal to 0",
+			plain:       "mockPlain",
+		},
+		{
+			description:    "Encrypt: aes.NewCipher give error",
+			secret:         "mockSecret",
+			expectedError:  "newCipherError",
+			newCipherError: errors.New("newCipherError"),
+		},
+		{
+			description:   "Encrypt: cipher.NewGCM give error",
+			secret:        "mockSecret",
+			expectedError: "newGCMError",
+			newGCMError:   errors.New("newGCMError"),
+		},
+		{
+			description:   "Encrypt: io.ReadFull give error",
+			secret:        "mockSecret",
+			expectedError: "readFullError",
+			readFullError: errors.New("readFullError"),
+		},
+	} {
+		t.Run(testCase.description, func(t *testing.T) {
+			origAesNewCipher := aesNewCipherFunc
+			origCipherNewGCM := cipherNewGCMFunc
+			origIOReadFull := ioReadFullFunc
+			defer func() {
+				aesNewCipherFunc = origAesNewCipher
+				cipherNewGCMFunc = origCipherNewGCM
+				ioReadFullFunc = origIOReadFull
+			}()
+
+			aesNewCipherFunc = func(a []byte) (cipher.Block, error) {
+				return &mockBLock{}, testCase.newCipherError
+			}
+			cipherNewGCMFunc = func(_ cipher.Block) (cipher.AEAD, error) {
+				return &mockAesgcm{}, testCase.newGCMError
+			}
+			ioReadFullFunc = func(_ io.Reader, _ []byte) (int, error) {
+				return 1, testCase.readFullError
+			}
+			resp, err := p.Encrypt([]byte(testCase.plain), []byte(testCase.secret))
+			if testCase.expectedError != "" {
+				assert.Nil(t, resp)
+				assert.NotNil(t, err)
+				return
 			}
 
-			req := httptest.NewRequest(http.MethodGet, server.URL, nil)
-			req.RequestURI = ""
-			_, _, err := client.MakeHTTPRequest(req, "", nil)
+			assert.NotNil(t, resp)
+			assert.Nil(t, err)
+		})
+	}
+}
 
-			if testCase.maxBytesSizeForClientResponseBody > constants.MaxBytesSizeForReadingResponseBody {
-				assert.Errorf(t, err, "http: request body too large")
+func TestDecrypt(t *testing.T) {
+	p := Plugin{}
+	for _, testCase := range []struct {
+		description    string
+		expectedError  string
+		newCipherError error
+		newGCMError    error
+		resdFullError  error
+		encrypted      string
+		secret         string
+	}{
+		{
+			description: "Decrypt: length of secret equal to 0",
+			encrypted:   "mockPlain",
+		},
+		{
+			description:    "Decrypt: aes.NewCipher give error",
+			secret:         "mockSecret",
+			expectedError:  "newCipherError",
+			newCipherError: errors.New("newCipherError"),
+		},
+		{
+			description:   "Decrypt: cipher.NewGCM give error",
+			secret:        "mockSecret",
+			expectedError: "newGCMError",
+			newGCMError:   errors.New("newGCMError"),
+		},
+	} {
+		t.Run(testCase.description, func(t *testing.T) {
+			origAesNewCipher := aesNewCipherFunc
+			origCipherNewGCM := cipherNewGCMFunc
+			defer func() {
+				aesNewCipherFunc = origAesNewCipher
+				cipherNewGCMFunc = origCipherNewGCM
+			}()
+
+			aesNewCipherFunc = func([]byte) (cipher.Block, error) {
+				return &mockBLock{}, testCase.newCipherError
+			}
+			cipherNewGCMFunc = func(cipher.Block) (cipher.AEAD, error) {
+				return &mockAesgcm{}, testCase.newGCMError
+			}
+			resp, err := p.Decrypt([]byte(testCase.encrypted), []byte(testCase.secret))
+			if testCase.expectedError != "" {
+				assert.Nil(t, resp)
+				assert.NotNil(t, err)
+				return
+			}
+
+			assert.NotNil(t, resp)
+			assert.Nil(t, err)
+		})
+	}
+}
+
+func TestGetSiteURL(t *testing.T) {
+	p := Plugin{}
+	for _, testCase := range []struct {
+		description string
+	}{
+		{
+			description: "GetSiteURL: valid",
+		},
+	} {
+		t.Run(testCase.description, func(t *testing.T) {
+			p.setConfiguration(
+				&config.Configuration{
+					MattermostSiteURL: "mockMattermostSiteURL",
+				})
+			resp := p.GetSiteURL()
+			assert.NotNil(t, resp)
+		})
+	}
+}
+
+func TestGetPluginURLPath(t *testing.T) {
+	p := Plugin{}
+	for _, testCase := range []struct {
+		description string
+	}{
+		{
+			description: "GetPluginURLPath: valid",
+		},
+	} {
+		t.Run(testCase.description, func(t *testing.T) {
+			resp := p.GetPluginURLPath()
+			assert.NotNil(t, resp)
+		})
+	}
+}
+
+func TestGetPluginURL(t *testing.T) {
+	p := Plugin{}
+	for _, testCase := range []struct {
+		description string
+	}{
+		{
+			description: "GetPluginURLPath: valid",
+		},
+	} {
+		t.Run(testCase.description, func(t *testing.T) {
+			resp := p.GetPluginURL()
+			assert.NotNil(t, resp)
+		})
+	}
+}
+
+func TestSanitizeURLPath(t *testing.T) {
+	p := Plugin{}
+	for _, testCase := range []struct {
+		description           string
+		organization          string
+		project               string
+		otherPathInput        string
+		isAnyPathInputInvalid bool
+	}{
+		{
+			description:    "SanitizeURLPaths: valid organization, project and otherInputs",
+			organization:   "dummyOrg",
+			project:        "dummy_project",
+			otherPathInput: "dummy_path",
+		},
+		{
+			description:           "SanitizeURLPaths: invalid organization",
+			organization:          "dummy_org",
+			project:               "",
+			otherPathInput:        "",
+			isAnyPathInputInvalid: true,
+		},
+		{
+			description:           "SanitizeURLPaths: invalid project",
+			organization:          "",
+			project:               "../dummy_project",
+			otherPathInput:        "",
+			isAnyPathInputInvalid: true,
+		},
+		{
+			description:           "SanitizeURLPaths: invalid project with escaped chars",
+			organization:          "",
+			project:               "%5c..%5c..dummy_project",
+			otherPathInput:        "",
+			isAnyPathInputInvalid: true,
+		},
+		{
+			description:           "SanitizeURLPaths: invalid otherInputs",
+			organization:          "",
+			project:               "",
+			otherPathInput:        "dummy_path/../",
+			isAnyPathInputInvalid: true,
+		},
+		{
+			description:           "SanitizeURLPaths: invalid otherInputs with escaped chars",
+			organization:          "",
+			project:               "",
+			otherPathInput:        "dummy_path%2f%2e.",
+			isAnyPathInputInvalid: true,
+		},
+	} {
+		t.Run(testCase.description, func(t *testing.T) {
+			_, err := p.SanitizeURLPaths(testCase.organization, testCase.project, testCase.otherPathInput)
+			if testCase.isAnyPathInputInvalid {
+				assert.Error(t, err)
 			} else {
 				assert.NoError(t, err)
 			}
@@ -650,11 +431,447 @@ func TestMakeHTTPRequest(t *testing.T) {
 	}
 }
 
-func setupTestPlugin(api *plugintest.API) *Plugin {
+func TestParseAuthToken(t *testing.T) {
+	p := &Plugin{testSeams: &pluginTestSeams{}}
+	for _, testCase := range []struct {
+		description    string
+		expectedError  string
+		decodedToken   []byte
+		decodeError    error
+		decryptedToken []byte
+		decryptError   error
+		encodedToken   string
+	}{
+		{
+			description:    "ParseAuthToken: token is parsed successfully",
+			encodedToken:   "mockEncodedToken",
+			decodedToken:   []byte("mockDecodedToken"),
+			decryptedToken: []byte("mockDecryptedToken"),
+		},
+		{
+			description:   "ParseAuthToken: token is not decoded successfully",
+			expectedError: "error decoding oAuth token",
+			decodeError:   errors.New("error decoding oAuth token"),
+			encodedToken:  "mockEncodedToken",
+		},
+		{
+			description:   "ParseAuthToken: token is not decrypted successfully",
+			expectedError: "error decrypting oAuth token",
+			decodedToken:  []byte("mockDecryptedToken"),
+			decryptError:  errors.New("error decrypting oAuth token"),
+			encodedToken:  "mockEncodedToken",
+		},
+	} {
+		t.Run(testCase.description, func(t *testing.T) {
+			p.testSeams.decodeFunc = func(_ *Plugin, _ string) ([]byte, error) {
+				return testCase.decodedToken, testCase.decodeError
+			}
+			p.testSeams.decryptFunc = func(_ *Plugin, _, _ []byte) ([]byte, error) {
+				return testCase.decryptedToken, testCase.decryptError
+			}
+
+			res, err := p.ParseAuthToken(testCase.encodedToken)
+
+			if testCase.expectedError != "" {
+				assert.EqualError(t, err, testCase.expectedError)
+				assert.Equal(t, "", res)
+				return
+			}
+
+			assert.Nil(t, err)
+			assert.NotNil(t, res)
+		})
+	}
+}
+
+func TestAddAuthorizationScheme(t *testing.T) {
+	for authType, expectedHeader := range map[string]string{
+		serializers.AuthTypePAT:   "Basic Om1vY2tUb2tlbg==", // base64(":mockToken")
+		serializers.AuthTypeOAuth: "Bearer mockToken",
+		"":                        "Bearer mockToken", // users stored before authType was added
+	} {
+		t.Run(authType, func(t *testing.T) {
+			mockCtrl := gomock.NewController(t)
+			mockedStore := mocks.NewMockKVStore(mockCtrl)
+			p := &Plugin{Store: mockedStore, testSeams: &pluginTestSeams{
+				parseAuthTokenFunc: func(_ *Plugin, _ string) (string, error) { return "mockToken", nil },
+			}}
+			mockedStore.EXPECT().LoadAzureDevopsUserIDFromMattermostUser(testutils.MockMattermostUserID).Return(testutils.MockAzureDevopsUserID, nil)
+			mockedStore.EXPECT().LoadAzureDevopsUserDetails(testutils.MockAzureDevopsUserID).Return(&serializers.User{AuthType: authType}, nil)
+
+			req := httptest.NewRequest(http.MethodGet, "/mockURL", nil)
+
+			assert.NoError(t, p.AddAuthorization(req, testutils.MockMattermostUserID))
+			assert.Equal(t, expectedHeader, req.Header.Get("Authorization"))
+		})
+	}
+}
+
+func TestAddAuthorization(t *testing.T) {
+	p := &Plugin{testSeams: &pluginTestSeams{}}
+	mockAPI := &plugintest.API{}
+	mockCtrl := gomock.NewController(t)
+	mockedStore := mocks.NewMockKVStore(mockCtrl)
+	p.API = mockAPI
+	p.Store = mockedStore
+	for _, testCase := range []struct {
+		description       string
+		user              *serializers.User
+		token             string
+		parseAuthTokenErr error
+		loadUserErr       error
+	}{
+		{
+			description: "AddAuthorization: valid",
+			user: &serializers.User{
+				AccessToken: "mockAccessToken",
+				UserProfile: serializers.UserProfile{
+					ID: testutils.MockAzureDevopsUserID,
+				},
+			},
+			token: "mockToken",
+		},
+		{
+			description: "AddAuthorization: error while loading user",
+			loadUserErr: errors.New("mockError"),
+		},
+		{
+			description: "AddAuthorization: empty user",
+			user: &serializers.User{
+				AccessToken: "mockAccessToken",
+				UserProfile: serializers.UserProfile{
+					ID: testutils.MockAzureDevopsUserID,
+				},
+			},
+			parseAuthTokenErr: errors.New("mockError"),
+		},
+	} {
+		t.Run(testCase.description, func(t *testing.T) {
+			mockedStore.EXPECT().LoadAzureDevopsUserIDFromMattermostUser(testutils.MockMattermostUserID).Return(testutils.MockAzureDevopsUserID, nil)
+
+			p.testSeams.parseAuthTokenFunc = func(_ *Plugin, _ string) (string, error) {
+				return testCase.token, testCase.parseAuthTokenErr
+			}
+
+			mockedStore.EXPECT().LoadAzureDevopsUserDetails(testutils.MockAzureDevopsUserID).Return(testCase.user, testCase.loadUserErr)
+
+			req := httptest.NewRequest(http.MethodGet, "/mockURL", bytes.NewBufferString(`{}`))
+			resp := p.AddAuthorization(req, testutils.MockMattermostUserID)
+			if testCase.loadUserErr != nil || testCase.parseAuthTokenErr != nil {
+				assert.NotNil(t, resp)
+				return
+			}
+
+			assert.Nil(t, resp)
+		})
+	}
+}
+
+func TestIsProjectLinked(t *testing.T) {
+	p := &Plugin{testSeams: &pluginTestSeams{}}
+	for _, testCase := range []struct {
+		description string
+		projectList []serializers.ProjectDetails
+		project     serializers.ProjectDetails
+	}{
+		{
+			description: "IsProjectLinked: project present in project list",
+			projectList: []serializers.ProjectDetails{
+				{
+					ProjectName:      testutils.MockProjectName,
+					OrganizationName: testutils.MockOrganization,
+				},
+			},
+			project: serializers.ProjectDetails{
+				ProjectName:      testutils.MockProjectName,
+				OrganizationName: testutils.MockOrganization,
+			},
+		},
+		{
+			description: "IsProjectLinked: project not present in project list",
+			projectList: []serializers.ProjectDetails{
+				{
+					ProjectName:      testutils.MockProjectName,
+					OrganizationName: testutils.MockOrganization,
+				},
+			},
+		},
+	} {
+		t.Run(testCase.description, func(t *testing.T) {
+			p.testSeams.isProjectLinkedFunc = func(_ *Plugin, projectList []serializers.ProjectDetails, project serializers.ProjectDetails) (*serializers.ProjectDetails, bool) {
+				for _, a := range projectList {
+					if a.ProjectName == project.ProjectName && a.OrganizationName == project.OrganizationName {
+						return &a, true
+					}
+				}
+				return nil, false
+			}
+
+			resp, isProjectLinked := p.IsProjectLinked(testCase.projectList, testCase.project)
+			if isProjectLinked {
+				assert.NotNil(t, resp)
+				return
+			}
+
+			assert.Nil(t, resp)
+		})
+	}
+}
+
+func TestIsSubscriptionPresent(t *testing.T) {
+	p := &Plugin{testSeams: &pluginTestSeams{}}
+	for _, testCase := range []struct {
+		description      string
+		subscriptionList []*serializers.SubscriptionDetails
+		subscription     *serializers.SubscriptionDetails
+	}{
+		{
+			description:      "test IsSubscriptionPresent with subscription present in subscription list",
+			subscriptionList: testutils.GetSuscriptionDetailsPayload(testutils.MockMattermostUserID, testutils.MockServiceType, testutils.MockEventType),
+			subscription:     testutils.GetSuscriptionDetailsPayload(testutils.MockMattermostUserID, testutils.MockServiceType, testutils.MockEventType)[0],
+		},
+		{
+			description:      "test IsSubscriptionPresent with subscription not present in subscription list",
+			subscriptionList: testutils.GetSuscriptionDetailsPayload(testutils.MockMattermostUserID, testutils.MockServiceType, testutils.MockEventType),
+			subscription:     &serializers.SubscriptionDetails{},
+		},
+	} {
+		t.Run(testCase.description, func(t *testing.T) {
+			p.testSeams.isSubscriptionPresentFunc = func(_ *Plugin, subscriptionList []*serializers.SubscriptionDetails, subscription *serializers.SubscriptionDetails) (*serializers.SubscriptionDetails, bool) {
+				for _, a := range subscriptionList {
+					if a.ProjectName == subscription.ProjectName &&
+						a.OrganizationName == subscription.OrganizationName &&
+						a.ChannelID == subscription.ChannelID &&
+						a.EventType == subscription.EventType &&
+						a.Repository == subscription.Repository &&
+						a.TargetBranch == subscription.TargetBranch &&
+						a.PullRequestCreatedBy == subscription.PullRequestCreatedBy &&
+						a.PullRequestReviewersContains == subscription.PullRequestReviewersContains &&
+						a.PushedBy == subscription.PushedBy &&
+						a.MergeResult == subscription.MergeResult &&
+						a.NotificationType == subscription.NotificationType &&
+						a.AreaPath == subscription.AreaPath &&
+						a.BuildPipeline == subscription.BuildPipeline &&
+						a.BuildStatus == subscription.BuildStatus &&
+						a.StageName == subscription.StageName &&
+						a.ReleasePipeline == subscription.ReleasePipeline &&
+						a.ReleaseStatus == subscription.ReleaseStatus &&
+						a.ApprovalType == subscription.ApprovalType &&
+						a.ApprovalStatus == subscription.ApprovalStatus &&
+						a.RunPipeline == subscription.RunPipeline &&
+						a.RunStageName == subscription.RunStageName &&
+						a.RunEnvironmentName == subscription.RunEnvironmentName &&
+						a.RunStageNameID == subscription.RunStageNameID &&
+						a.RunStageStateID == subscription.RunStageStateID &&
+						a.RunStageResultID == subscription.RunStageResultID &&
+						a.RunStateID == subscription.RunStateID &&
+						a.RunResultID == subscription.RunResultID {
+						return a, true
+					}
+				}
+				return nil, false
+			}
+
+			resp, isSubscriptionPresent := p.IsSubscriptionPresent(testCase.subscriptionList, testCase.subscription)
+			if isSubscriptionPresent {
+				assert.NotNil(t, resp)
+				return
+			}
+
+			assert.Nil(t, resp)
+		})
+	}
+}
+
+func TestIsAnyProjectLinked(t *testing.T) {
 	p := Plugin{}
-	p.API = api
-	p.testSeams = &pluginTestSeams{}
-	c := InitClient(&p)
-	p.Client = c
-	return &p
+	mockAPI := &plugintest.API{}
+	p.API = mockAPI
+	for _, testCase := range []struct {
+		description      string
+		mattermostUserID string
+		projectList      []serializers.ProjectDetails
+		projectErr       error
+	}{
+		{
+			description:      "IsAnyProjectLinked: valid",
+			mattermostUserID: testutils.MockMattermostUserID,
+			projectList: []serializers.ProjectDetails{
+				{
+					ProjectName:      testutils.MockProjectName,
+					OrganizationName: testutils.MockOrganization,
+				},
+			},
+		},
+		{
+			description:      "IsAnyProjectLinked: empty project list",
+			mattermostUserID: testutils.MockMattermostUserID,
+		},
+		{
+			description:      "IsAnyProjectLinked: error while getting project list",
+			mattermostUserID: testutils.MockMattermostUserID,
+			projectErr:       errors.New("mockError"),
+		},
+	} {
+		t.Run(testCase.description, func(t *testing.T) {
+			mockCtrl := gomock.NewController(t)
+			mockedStore := mocks.NewMockKVStore(mockCtrl)
+			mockedStore.EXPECT().GetAllProjects(testCase.mattermostUserID).Return(testCase.projectList, testCase.projectErr)
+			p.Store = mockedStore
+			isAnyProjectLinked, err := p.IsAnyProjectLinked(testCase.mattermostUserID)
+			if testCase.projectErr != nil {
+				assert.Empty(t, isAnyProjectLinked)
+				assert.NotNil(t, err)
+				return
+			}
+
+			assert.Nil(t, err)
+			if testCase.projectList != nil {
+				assert.Equal(t, true, isAnyProjectLinked)
+				return
+			}
+
+			assert.Equal(t, false, isAnyProjectLinked)
+		})
+	}
+}
+
+func TestGetConnectAccountFirstMessage(t *testing.T) {
+	p := Plugin{}
+	for _, testCase := range []struct {
+		description string
+	}{
+		{
+			description: "GetConnectAccountFirstMessage: valid",
+		},
+	} {
+		t.Run(testCase.description, func(t *testing.T) {
+			resp := p.getConnectAccountFirstMessage()
+			assert.NotNil(t, resp)
+		})
+	}
+}
+
+func TestGetOffsetAndLimitFromQueryParams(t *testing.T) {
+	p := Plugin{}
+	mockAPI := &plugintest.API{}
+	p.API = mockAPI
+	for _, testCase := range []struct {
+		description       string
+		queryParamPage    string
+		queryParamPerPage string
+		expectedOffset    int
+		expectedLimit     int
+	}{
+		{
+			description:       "GetOffsetAndLimitFromQueryParams: valid page and per_page query params",
+			queryParamPage:    "1",
+			queryParamPerPage: "10",
+			expectedOffset:    10,
+			expectedLimit:     10,
+		},
+		{
+			description:       "GetOffsetAndLimitFromQueryParams: empty page and per_page query params",
+			queryParamPage:    "",
+			queryParamPerPage: "",
+			expectedOffset:    0,
+			expectedLimit:     constants.DefaultPerPageLimit,
+		},
+		{
+			description:       "GetOffsetAndLimitFromQueryParams: invalid page query param",
+			queryParamPage:    "invalidNonIntegerString",
+			queryParamPerPage: "10",
+			expectedOffset:    0,
+			expectedLimit:     10,
+		},
+		{
+			description:       "GetOffsetAndLimitFromQueryParams: invalid per_page query param",
+			queryParamPage:    "1",
+			queryParamPerPage: "invalidNonIntegerString",
+			expectedOffset:    constants.DefaultPerPageLimit,
+			expectedLimit:     constants.DefaultPerPageLimit,
+		},
+	} {
+		t.Run(testCase.description, func(t *testing.T) {
+			if testCase.queryParamPage != "1" && testCase.queryParamPerPage != "10" && testCase.expectedLimit != 10 && testCase.expectedOffset != 10 {
+				mockAPI.On("LogError", testutils.GetMockArgumentsWithType("string", 3)...)
+				defer mockAPI.AssertExpectations(t)
+			}
+
+			req := httptest.NewRequest(http.MethodGet, fmt.Sprintf("%s/mockTeamID?project=%s&page=%s&per_page=%s", constants.PathGetSubscriptions, testutils.MockProjectName, testCase.queryParamPage, testCase.queryParamPerPage), bytes.NewBufferString(`{}`))
+			req.Header.Add(constants.HeaderMattermostUserID, testutils.MockMattermostUserID)
+
+			offset, limit := p.GetOffsetAndLimitFromQueryParams(req)
+
+			assert.Equal(t, testCase.expectedOffset, offset)
+			assert.Equal(t, testCase.expectedLimit, limit)
+		})
+	}
+}
+
+func TestParseSubscriptionsToCommandResponse(t *testing.T) {
+	p := &Plugin{testSeams: &pluginTestSeams{}}
+	mockAPI := &plugintest.API{}
+	p.API = mockAPI
+	for _, testCase := range []struct {
+		description       string
+		subscriptionsList []*serializers.SubscriptionDetails
+		command           string
+		expectedMessage   string
+		createdBy         string
+		err               error
+	}{
+		{
+			description:       "ParseSubscriptionsToCommandResponse: empty repos subscription list",
+			command:           constants.CommandRepos,
+			subscriptionsList: []*serializers.SubscriptionDetails{},
+			expectedMessage:   fmt.Sprintf("No %s subscription exists", constants.CommandRepos),
+		},
+		{
+			description:       "ParseSubscriptionsToCommandResponse: empty boards subscription list",
+			command:           constants.CommandBoards,
+			subscriptionsList: []*serializers.SubscriptionDetails{},
+			expectedMessage:   fmt.Sprintf("No %s subscription exists", constants.CommandBoards),
+		},
+		{
+			description:       "ParseSubscriptionsToCommandResponse: error in fetching filtered subscription list",
+			command:           constants.CommandBoards,
+			subscriptionsList: []*serializers.SubscriptionDetails{},
+			expectedMessage:   constants.GenericErrorMessage,
+			err:               errors.New("error in fetching filtered subscription list"),
+		},
+		{
+			description:       "ParseSubscriptionsToCommandResponse: subscriptions created by the user",
+			command:           constants.CommandBoards,
+			subscriptionsList: testutils.GetSuscriptionDetailsPayload(testutils.MockMattermostUserID, constants.CommandBoards, constants.SubscriptionEventWorkItemCreated),
+			createdBy:         constants.FilterCreatedByMe,
+			expectedMessage:   fmt.Sprintf("###### %s subscription(s)\n| Subscription ID | Organization | Project | Event Type | Created By | Channel |\n| :-------------- | :----------- | :------ | :--------- | :--------- | :------ |\n| mockSubscriptionID | mockOrganization | mockProjectName | Work Item Created | mockCreatedBy | mockChannelName |\n", cases.Title(language.Und).String(constants.CommandBoards)),
+		},
+		{
+			description:       "ParseSubscriptionsToCommandResponse: subscriptions created by anyone",
+			command:           constants.CommandBoards,
+			subscriptionsList: testutils.GetSuscriptionDetailsPayload(testutils.MockMattermostUserID, constants.CommandBoards, constants.SubscriptionEventWorkItemCreated),
+
+			createdBy:       constants.FilterCreatedByAnyone,
+			expectedMessage: fmt.Sprintf("###### %s subscription(s)\n| Subscription ID | Organization | Project | Event Type | Created By | Channel |\n| :-------------- | :----------- | :------ | :--------- | :--------- | :------ |\n| mockSubscriptionID | mockOrganization | mockProjectName | Work Item Created | mockCreatedBy | mockChannelName |\n", cases.Title(language.Und).String(constants.CommandBoards)),
+		},
+		{
+			description:       "ParseSubscriptionsToCommandResponse: no subscriptions created by the user is present",
+			command:           constants.CommandBoards,
+			subscriptionsList: testutils.GetSuscriptionDetailsPayload("mockUserID-2", constants.CommandBoards, constants.SubscriptionEventWorkItemCreated),
+			createdBy:         constants.FilterCreatedByMe,
+			expectedMessage:   fmt.Sprintf("No %s subscription exists", constants.CommandBoards),
+		},
+	} {
+		t.Run(testCase.description, func(t *testing.T) {
+			mockAPI.On("LogError", testutils.GetMockArgumentsWithType("string", 3)...)
+
+			p.testSeams.getSubscriptionsForAccessibleFunc = func(_ *Plugin, _ []*serializers.SubscriptionDetails, _, _, _ string) ([]*serializers.SubscriptionDetails, error) {
+				return testCase.subscriptionsList, testCase.err
+			}
+
+			message := p.ParseSubscriptionsToCommandResponse(testCase.subscriptionsList, testutils.MockChannelID, testCase.createdBy, testutils.MockMattermostUserID, testCase.command, "mockTeamID")
+			assert.Equal(t, testCase.expectedMessage, message)
+		})
+	}
 }

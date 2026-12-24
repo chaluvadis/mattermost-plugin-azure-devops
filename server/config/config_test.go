@@ -55,6 +55,13 @@ func TestIsValid(t *testing.T) {
 			errMsg: constants.EmptyAzureDevopsOAuthClientSecretError,
 		},
 		{
+			description: "configuration: valid without OAuth, for PAT only",
+			config: &Configuration{
+				AzureDevopsAPIBaseURL: "mockAzureDevopsAPIBaseURL",
+				EncryptionSecret:      "mockEncryptionSecret",
+			},
+		},
+		{
 			description: "configuration: empty EncryptionSecret",
 			config: &Configuration{
 				AzureDevopsAPIBaseURL:        "mockAzureDevopsAPIBaseURL",

@@ -43,15 +43,21 @@ func (c *Configuration) ProcessConfiguration() error {
 	return nil
 }
 
+// IsOAuthConfigured reports whether users can connect with OAuth.
+func (c *Configuration) IsOAuthConfigured() bool {
+	return c.AzureDevopsOAuthAppID != "" && c.AzureDevopsOAuthClientSecret != ""
+}
+
 // Used for config validations.
 func (c *Configuration) IsValid() error {
 	if c.AzureDevopsAPIBaseURL == "" {
 		return errors.New(constants.EmptyAzureDevopsAPIBaseURLError)
 	}
-	if c.AzureDevopsOAuthAppID == "" {
+	// OAuth is optional because users can connect with a PAT, but the app ID and secret must be set together
+	if c.AzureDevopsOAuthAppID == "" && c.AzureDevopsOAuthClientSecret != "" {
 		return errors.New(constants.EmptyAzureDevopsOAuthAppIDError)
 	}
-	if c.AzureDevopsOAuthClientSecret == "" {
+	if c.AzureDevopsOAuthAppID != "" && c.AzureDevopsOAuthClientSecret == "" {
 		return errors.New(constants.EmptyAzureDevopsOAuthClientSecretError)
 	}
 	if c.EncryptionSecret == "" {
